@@ -66,6 +66,49 @@ const services = [
   },
 ];
 
+const plans = [
+  {
+    id: "essencial",
+    name: "Essencial",
+    price: 79,
+    regular: 99,
+    description: "Para quem quer começar a ter uma presença profissional na internet.",
+    features: ["Site de uma página", "Apresentação de serviços e galeria", "Integração com WhatsApp e Instagram"],
+    example: "LUMÉA",
+    examplePath: "/case/lumea-estetica-avancada",
+  },
+  {
+    id: "profissional",
+    name: "Profissional",
+    price: 149,
+    regular: 179,
+    description: "Para negócios que precisam apresentar sua estrutura e facilitar o atendimento.",
+    features: ["Site com até 5 páginas", "Domínio próprio", "Apresentação de equipe e serviços", "Agendamento online", "SEO básico"],
+    example: "Bravus",
+    examplePath: "/case/bravus-agendamento",
+  },
+  {
+    id: "vitrine-digital",
+    name: "Vitrine Digital",
+    price: 199,
+    regular: 249,
+    description: "Para lojas que querem divulgar produtos e receber pedidos pelo WhatsApp.",
+    features: ["Catálogo com até 30 produtos", "Painel de gerenciamento", "Categorias e filtros", "Pedidos pelo WhatsApp"],
+    example: "Malia",
+    examplePath: "/case/malia-moda-zl",
+  },
+  {
+    id: "ecommerce-premium",
+    name: "E-commerce Premium",
+    price: 329,
+    regular: 399,
+    description: "Para vender online com uma loja completa e gestão de pedidos.",
+    features: ["Loja com até 50 produtos", "Carrinho e pagamento via Pix e cartão", "Gestão de estoque, pedidos e vendas", "Frete e cupons"],
+    example: "Maison Boutique",
+    exampleUrl: "https://maison-boutique-bag.lovable.app/",
+  },
+];
+
 const homeDescription =
   "Portfólio de Luiz Felipe, Product Designer com experiência em produtos financeiros, mobile, pesquisa, estratégia e interfaces orientadas por dados.";
 
@@ -136,13 +179,13 @@ export default function Home() {
                     <ArrowDown size={16} />
                   </a>
                   <a
-                    href="#servicos"
+                    href="#planos"
                     className="signal-button"
                     onClick={() =>
-                      trackPortfolioEvent({ eventType: "cta_click", target: "services", location: "hero" })
+                      trackPortfolioEvent({ eventType: "cta_click", target: "plans", location: "hero" })
                     }
                   >
-                    Tenho um projeto
+                    Ver planos e preços
                     <ArrowUpRight size={16} />
                   </a>
                 </div>
@@ -178,6 +221,76 @@ export default function Home() {
                 <Circle size={5} aria-hidden="true" />
               </span>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="planos" aria-labelledby="plans-title" className="section-space scroll-mt-24 border-b border-white/10">
+        <div className="page-shell">
+          <span className="section-label">SITES E LOJAS VIRTUAIS POR ASSINATURA</span>
+          <div className="mt-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <h2 id="plans-title" className="section-heading max-w-3xl">
+                Escolha o plano <span className="text-violet-400">do seu negócio.</span>
+              </h2>
+              <p className="mt-5 max-w-2xl text-base leading-7 text-white/70">
+                Criação do site inclusa, sem taxa inicial. Tenha uma presença digital profissional
+                com hospedagem, manutenção e suporte por uma mensalidade.
+              </p>
+            </div>
+            <div className="self-start rounded-full border border-violet-400/40 bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-200 lg:self-end">
+              Condição especial para os 5 primeiros clientes
+            </div>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {plans.map((plan) => (
+              <article key={plan.id} className={`relative flex min-w-0 flex-col rounded-2xl border p-5 sm:p-6 ${plan.id === "profissional" ? "border-violet-400/70 bg-violet-500/10" : "border-white/15 bg-white/[0.03]"}`}>
+                <div className="min-h-[7rem]">
+                  <h3 className="text-xl font-semibold text-white">{plan.name}</h3>
+                  <p className="mt-3 text-sm leading-6 text-white/65">{plan.description}</p>
+                </div>
+                <div className="mt-5 border-b border-white/10 pb-6">
+                  <p className="text-sm text-white/60">De <s>R$ {plan.regular}/mês</s></p>
+                  <p className="mt-1 flex flex-wrap items-baseline gap-1 text-violet-200">
+                    <span className="text-3xl font-bold tracking-tight sm:text-4xl">R$ {plan.price}</span>
+                    <span className="text-sm text-white/65">/mês</span>
+                  </p>
+                </div>
+                <ul className="mb-7 mt-6 flex-1 space-y-3 text-sm leading-6 text-white/80">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2">
+                      <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+                {plan.examplePath ? (
+                  <Link to={plan.examplePath} className="mb-4 inline-flex items-center gap-1 text-sm text-violet-200 underline underline-offset-4"
+                    onClick={() => trackPortfolioEvent({ eventType: "project_open", target: plan.examplePath!, location: "plan_" + plan.id })}>
+                    Referência: {plan.example} <ArrowUpRight size={14} />
+                  </Link>
+                ) : (
+                  <a href={plan.exampleUrl} target="_blank" rel="noreferrer" className="mb-4 inline-flex items-center gap-1 text-sm text-violet-200 underline underline-offset-4"
+                    onClick={() => trackPortfolioEvent({ eventType: "project_open", target: "maison-boutique", location: "plan_" + plan.id })}>
+                    Referência: {plan.example} <ArrowUpRight size={14} />
+                  </a>
+                )}
+                <a href={whatsappUrl(`Olá, Luiz! Tenho interesse no plano ${plan.name} de R$ ${plan.price}/mês. Gostaria de saber mais.`)}
+                  target="_blank" rel="noreferrer" data-contact-location={"plan_" + plan.id}
+                  aria-label={`Escolher o plano ${plan.name} pelo WhatsApp`}
+                  className={`flex min-h-12 items-center justify-between gap-2 rounded-lg border px-4 py-3 text-sm font-semibold transition-colors ${plan.id === "profissional" ? "border-violet-400 bg-violet-400 text-zinc-950 hover:bg-violet-300" : "border-white/20 text-white hover:border-violet-400 hover:bg-violet-500/10"}`}>
+                  Escolher plano <ArrowUpRight size={17} />
+                </a>
+              </article>
+            ))}
+          </div>
+          <div className="mt-6 rounded-xl border border-white/10 p-5 text-sm leading-7 text-white/70">
+            <h3 className="font-semibold text-white">Condições da assinatura</h3>
+            <p className="mt-2">Contrato inicial de 12 meses. Primeira mensalidade antes da publicação.
+              Domínio registrado em nome do cliente. Alterações inclusas são limitadas e não cumulativas;
+              solicitações extras são orçadas à parte. Valores promocionais limitados aos 5 primeiros clientes.</p>
+            <p className="mt-2 text-xs text-white/55">As referências são exemplos de design e experiência, não uma garantia de que todos os recursos estejam disponíveis nas demonstrações.</p>
           </div>
         </div>
       </section>

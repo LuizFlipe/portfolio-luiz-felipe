@@ -9,7 +9,8 @@ const nav = [
   { code: "01", label: "Projetos", href: "/#projetos" },
   { code: "02", label: "Sobre", href: "/sobre" },
   { code: "03", label: "Experiência", href: "/#experiencia" },
-  { code: "04", label: "Contato", href: "/#contato" },
+  { code: "04", label: "Planos", href: "/#planos" },
+  { code: "05", label: "Contato", href: "/#contato" },
 ];
 
 function getContactTarget(href: string) {
@@ -31,6 +32,7 @@ function getContactTarget(href: string) {
 }
 
 function getContactLocation(link: HTMLAnchorElement) {
+  if (link.dataset.contactLocation) return link.dataset.contactLocation;
   if (link.closest("#menu-mobile")) return "mobile_menu";
   if (link.closest("header")) return "header";
   if (link.closest(".about-cta")) return "about_cta";
