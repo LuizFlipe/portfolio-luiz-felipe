@@ -11,6 +11,103 @@ const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const recentEvents = new Map<string, number>();
 const DEDUPE_WINDOW_MS = 500;
 
+// Marketing measurement is opt-in and independent of existing first-party analytics.
+const META_PIXEL_ID = "999584562764095";
+const CONSENT_KEY = "portfolio_marketing_consent_v1";
+export type MarketingConsent = "accepted" | "rejected" | "unset";
+
+type Pixel = {
+  (...args: unknown[]): void;
+  callMethod?: (...args: unknown[]) => void;
+  queue: unknown[][];
+  push: Pixel;
+  loaded: boolean;
+  version: string;
+};
+type PixelWindow = Window & { fbq?: Pixel; _fbq?: Pixel };
+let marketingAllowed = false;
+let pixelInitialized = false;
+let lastPage: string | undefined;
+
+export function readMarketingConsent(): MarketingConsent {
+  try {
+    const value = window.localStorage.getItem(CONSENT_KEY);
+    return value === "accepted" || value === "rejected" ? value : "unset";
+  } catch {
+    return "unset";
+  }
+}
+
+export function saveMarketingConsent(value: Exclude<MarketingConsent, "unset">) {
+  try { window.localStorage.setItem(CONSENT_KEY, value); } catch { /* Session-only choice. */ }
+  applyMarketingConsent(value);
+}
+
+function loadMetaPixel(): Pixel {
+  const w = window as PixelWindow;
+  if (w.fbq) return w.fbq;
+  const fbq = function (...args: unknown[]) {
+    if (fbq.callMethod) fbq.callMethod.apply(fbq, args);
+    else fbq.queue.push(args);
+  } as Pixel;
+  fbq.queue = [];
+  fbq.push = fbq;
+  fbq.loaded = true;
+  fbq.version = "2.0";
+  w.fbq = fbq;
+  w._fbq = fbq;
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://connect.facebook.net/en_US/fbevents.js";
+  document.head.appendChild(script);
+  return fbq;
+}
+
+export function applyMarketingConsent(value: MarketingConsent) {
+  const w = window as PixelWindow;
+  marketingAllowed = value === "accepted";
+  if (!marketingAllowed) {
+    lastPage = undefined;
+    if (pixelInitialized) w.fbq?.("consent", "revoke");
+    return;
+  }
+  const fbq = loadMetaPixel();
+  fbq("consent", "grant");
+  if (!pixelInitialized) {
+    fbq("set", "autoConfig", false, META_PIXEL_ID);
+    fbq("init", META_PIXEL_ID);
+    pixelInitialized = true;
+  }
+}
+
+function trackMetaEvent(event: string, data?: Record<string, string>, custom = false) {
+  if (!marketingAllowed || !pixelInitialized) return;
+  (window as PixelWindow).fbq?.(custom ? "trackSingleCustom" : "trackSingle", META_PIXEL_ID, event, data ?? {});
+}
+
+export function trackMetaPage(path: string) {
+  if (!marketingAllowed || path === lastPage) return;
+  lastPage = path;
+  trackMetaEvent("PageView");
+  if (path.startsWith("/case/")) {
+    trackMetaEvent("ViewContent", { content_name: path.slice(6), content_type: "portfolio_case" });
+  }
+}
+
+function trackMetaPortfolioEvent({ eventType, target, location }: PortfolioEvent) {
+  if (eventType === "contact_click") {
+    if (["whatsapp", "booking", "email"].includes(target)) {
+      trackMetaEvent("Contact", { contact_method: target, placement: location });
+    } else {
+      trackMetaEvent("SocialClick", { channel: target, placement: location }, true);
+    }
+  } else if (eventType === "project_open") {
+    trackMetaEvent("ProjectClick", { project: target, placement: location }, true);
+  } else {
+    trackMetaEvent("PortfolioCTA", { target, placement: location }, true);
+  }
+}
+
 function getReferrerHost() {
   if (typeof document === "undefined" || !document.referrer) return null;
 
@@ -22,7 +119,7 @@ function getReferrerHost() {
 }
 
 export function trackPortfolioEvent({ eventType, target, location }: PortfolioEvent) {
-  if (typeof window === "undefined" || !supabaseUrl || !supabasePublishableKey) return;
+  if (typeof window === "undefined") return;
 
   const path = `${window.location.pathname}${window.location.hash}`;
   const eventKey = `${eventType}:${target}:${path}`;
@@ -31,6 +128,9 @@ export function trackPortfolioEvent({ eventType, target, location }: PortfolioEv
 
   if (now - lastTrackedAt < DEDUPE_WINDOW_MS) return;
   recentEvents.set(eventKey, now);
+
+  trackMetaPortfolioEvent({ eventType, target, location });
+  if (!supabaseUrl || !supabasePublishableKey) return;
 
   const payload = {
     event_type: eventType,
