@@ -5,16 +5,19 @@ import {
   CalendarCheck,
   Circle,
   LayoutDashboard,
+  Mail,
+  MessageCircle,
   PanelsTopLeft,
   Smartphone,
   Store,
   Utensils,
 } from "lucide-react";
+import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import Layout from "../components/Layout";
 import ProjectVisual from "../components/ProjectVisual";
 import Seo from "../components/Seo";
-import { bookingUrl, siteConfig, whatsappUrl } from "../config/site";
+import { bookingUrl, emailUrl, siteConfig, whatsappUrl } from "../config/site";
 import { brands, cases, experience } from "../data/portfolio";
 import { trackPortfolioEvent } from "../lib/analytics";
 
@@ -112,6 +115,80 @@ const plans = [
 const homeDescription =
   "Portfólio de Luiz Felipe, Product Designer com experiência em produtos financeiros, mobile, pesquisa, estratégia e interfaces orientadas por dados.";
 
+function QuoteForm() {
+  function submitQuote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("name") ?? "").trim();
+    const business = String(form.get("business") ?? "").trim();
+    const service = String(form.get("service") ?? "");
+    const details = String(form.get("details") ?? "").trim();
+    const message = [
+      "Olá, Luiz! Gostaria de solicitar um orçamento pelo portfólio.",
+      "",
+      "Nome: " + name,
+      "Negócio: " + (business || "Não informado"),
+      "Solução: " + service,
+      "Sobre o projeto: " + details,
+    ].join("\n");
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const viaEmail = submitter?.getAttribute("value") === "email";
+    trackPortfolioEvent({
+      eventType: "contact_click",
+      target: viaEmail ? "email" : "whatsapp",
+      location: "quote_form",
+    });
+    window.location.href = viaEmail
+      ? emailUrl("Solicitação de orçamento pelo portfólio") + "&body=" + encodeURIComponent(message)
+      : whatsappUrl(message);
+  }
+
+  const fieldClass = "mt-2 block w-full min-w-0 rounded-lg border border-white/20 bg-zinc-950 px-3 py-3 text-base text-white placeholder:text-white/45 focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-400/50";
+
+  return (
+    <div id="orcamento" className="mt-6 scroll-mt-28 rounded-2xl border border-white/15 bg-white/[0.03] p-5 sm:p-8">
+      <span className="section-label">ORÇAMENTO / SEM COMPROMISSO</span>
+      <h3 className="mt-4 text-2xl font-semibold text-white sm:text-3xl">Conte um pouco sobre seu projeto.</h3>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">Preencha os campos e escolha como prefere conversar. Seu pedido será preparado para você enviar pelo WhatsApp ou e-mail.</p>
+      <form onSubmit={submitQuote} className="mt-6 grid gap-5 sm:grid-cols-2">
+        <label className="text-sm font-medium text-white/90">
+          Seu nome *
+          <input name="name" autoComplete="name" required maxLength={100} className={fieldClass} placeholder="Como posso chamar você?" />
+        </label>
+        <label className="text-sm font-medium text-white/90">
+          Nome do negócio (opcional)
+          <input name="business" autoComplete="organization" maxLength={120} className={fieldClass} placeholder="Nome da empresa ou marca" />
+        </label>
+        <label className="text-sm font-medium text-white/90 sm:col-span-2">
+          O que você precisa? *
+          <select name="service" required defaultValue="" className={fieldClass}>
+            <option value="" disabled>Selecione uma opção</option>
+            <option>Site institucional</option>
+            <option>Landing page</option>
+            <option>Loja virtual ou catálogo</option>
+            <option>Agendamento online</option>
+            <option>Sistema ou aplicativo</option>
+            <option>Ainda não sei, preciso de orientação</option>
+          </select>
+        </label>
+        <label className="text-sm font-medium text-white/90 sm:col-span-2">
+          Conte sobre sua ideia *
+          <textarea name="details" required rows={4} maxLength={1200} className={fieldClass} placeholder="O que deseja criar ou melhorar?" />
+        </label>
+        <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:flex-wrap">
+          <button type="submit" name="channel" value="whatsapp" className="contact-button primary">
+            Continuar no WhatsApp <MessageCircle size={18} aria-hidden="true" />
+          </button>
+          <button type="submit" name="channel" value="email" className="contact-button">
+            Continuar por e-mail <Mail size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="text-xs leading-5 text-white/60 sm:col-span-2">Os campos não são armazenados pelo formulário. Revise e envie a mensagem no aplicativo escolhido para concluir o contato.</p>
+      </form>
+    </div>
+  );
+}
+
 export default function Home() {
   const personSchema = {
     "@context": "https://schema.org",
@@ -169,8 +246,18 @@ export default function Home() {
                 </div>
                 <div>
                   <a
-                    href="#projetos"
+                    href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-contact-location="hero"
                     className="signal-button signal-button-primary"
+                  >
+                    Falar no WhatsApp
+                    <MessageCircle size={16} aria-hidden="true" />
+                  </a>
+                  <a
+                    href="#projetos"
+                    className="signal-button"
                     onClick={() =>
                       trackPortfolioEvent({ eventType: "cta_click", target: "view_cases", location: "hero" })
                     }
@@ -462,56 +549,33 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="contato" className="section-space pt-10">
+      <section id="contato" className="section-space scroll-mt-24 pt-10">
         <div className="page-shell">
           <div className="contact-panel">
             <div className="relative z-10">
               <span className="section-label border-white/20 text-white/60">05 / CONTATO</span>
               <h2>TEM UM PROBLEMA<br />INTERESSANTE PARA<br /><span>RESOLVER?</span></h2>
-              <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
-                <a
-                  href={bookingUrl()}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="contact-button primary"
-                  onClick={() =>
-                    trackPortfolioEvent({ eventType: "contact_click", target: "booking", location: "contact_section" })
-                  }
-                >
-                  Agendar uma conversa <CalendarCheck size={18} />
+              <p className="mt-6 max-w-lg text-base leading-7 text-white/75">Quer tirar uma ideia do papel ou melhorar seu negócio? Vamos conversar sem compromisso.</p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <a href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
+                  target="_blank" rel="noreferrer" data-contact-location="contact_section" className="contact-button primary">
+                  Falar no WhatsApp <MessageCircle size={18} aria-hidden="true" />
                 </a>
-                <a
-                  href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="contact-button"
-                  onClick={() =>
-                    trackPortfolioEvent({ eventType: "contact_click", target: "whatsapp", location: "contact_section" })
-                  }
-                >
-                  WhatsApp <ArrowUpRight size={18} />
+                <a href="#orcamento" className="contact-button"
+                  onClick={() => trackPortfolioEvent({ eventType: "cta_click", target: "quote_form", location: "contact_section" })}>
+                  Solicitar orçamento <ArrowDown size={18} aria-hidden="true" />
                 </a>
-                <a
-                  href={siteConfig.social.linkedin}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="contact-button"
-                  onClick={() =>
-                    trackPortfolioEvent({ eventType: "contact_click", target: "linkedin", location: "contact_section" })
-                  }
-                >
-                  LinkedIn <ArrowUpRight size={18} />
+                <a href={bookingUrl()} target="_blank" rel="noreferrer" data-contact-location="contact_section" className="contact-button">
+                  Agendar conversa <CalendarCheck size={18} aria-hidden="true" />
                 </a>
-                <a
-                  href={siteConfig.social.instagram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="contact-button"
-                  onClick={() =>
-                    trackPortfolioEvent({ eventType: "contact_click", target: "instagram", location: "contact_section" })
-                  }
-                >
-                  Instagram <ArrowUpRight size={18} />
+                <a href={emailUrl("Contato pelo portfólio")} data-contact-location="contact_section" className="contact-button">
+                  E-mail <Mail size={18} aria-hidden="true" />
+                </a>
+                <a href={siteConfig.social.linkedin} target="_blank" rel="noreferrer" data-contact-location="contact_section" className="contact-button">
+                  LinkedIn <ArrowUpRight size={18} aria-hidden="true" />
+                </a>
+                <a href={siteConfig.social.instagram} target="_blank" rel="noreferrer" data-contact-location="contact_section" className="contact-button">
+                  Instagram <ArrowUpRight size={18} aria-hidden="true" />
                 </a>
               </div>
             </div>
@@ -521,6 +585,7 @@ export default function Home() {
               <div className="orbit-dot" />
             </div>
           </div>
+          <QuoteForm />
         </div>
       </section>
     </Layout>
