@@ -1,4 +1,4 @@
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, MessageCircle, X } from "lucide-react";
 import { PropsWithChildren, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import MotionEffects from "./MotionEffects";
@@ -133,13 +133,13 @@ export default function Layout({ children }: PropsWithChildren) {
           </nav>
 
           <a
-            href={bookingUrl()}
+            href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
             target="_blank"
             rel="noreferrer"
             className="hud-contact hidden items-center gap-2 px-4 py-2 text-sm font-semibold md:flex"
           >
-            <span>Agendar conversa</span>
-            <ArrowUpRight size={16} />
+            <span>Falar no WhatsApp</span>
+            <MessageCircle size={16} aria-hidden="true" />
           </a>
 
           <button
@@ -159,7 +159,7 @@ export default function Layout({ children }: PropsWithChildren) {
             <nav className="page-shell flex flex-col gap-4" aria-label="Navegação mobile">
               {nav.map((item) => (
                 item.href.startsWith("/#") ? (
-                  <a key={item.label} href={item.href} className="text-2xl font-semibold">
+                  <a key={item.label} href={item.href} onClick={() => setOpen(false)} className="text-2xl font-semibold">
                     <small className="mr-3 text-xs text-violet-300">{item.code}</small>{item.label}
                   </a>
                 ) : (
@@ -170,21 +170,21 @@ export default function Layout({ children }: PropsWithChildren) {
               ))}
               <div className="mt-3 flex flex-col gap-3 border-t border-white/10 pt-5">
                 <a
-                  href={bookingUrl()}
+                  href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 text-violet-300"
                 >
-                  Agendar uma conversa
-                  <ArrowUpRight size={17} />
+                  Falar no WhatsApp
+                  <MessageCircle size={17} aria-hidden="true" />
                 </a>
                 <a
-                  href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
+                  href={bookingUrl()}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 text-white/80"
                 >
-                  Falar no WhatsApp
+                  Agendar uma conversa
                   <ArrowUpRight size={17} />
                 </a>
               </div>
@@ -195,7 +195,22 @@ export default function Layout({ children }: PropsWithChildren) {
 
       <main id="conteudo-principal" tabIndex={-1}>{children}</main>
 
-      <footer className="system-footer border-t border-white/10 py-10">
+      {!open && (
+        <a
+          href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
+          target="_blank"
+          rel="noreferrer"
+          data-contact-location="floating_whatsapp"
+          aria-label="Falar com Luiz pelo WhatsApp"
+          className="fixed right-4 z-40 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-violet-400 px-4 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-black/40 transition-colors hover:bg-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-300 sm:right-6 sm:px-5"
+          style={{ bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+        >
+          <MessageCircle size={22} aria-hidden="true" />
+          <span className="hidden sm:inline">WhatsApp</span>
+        </a>
+      )}
+
+      <footer className="system-footer border-t border-white/10 pb-24 pt-10">
         <div className="page-shell flex flex-col justify-between gap-5 sm:flex-row">
           <span><i /> LF_OS · PORTFOLIO BUILD 2026</span>
           <span>PRODUCT DESIGNER · ZONA LESTE / SÃO PAULO</span>
