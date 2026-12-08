@@ -1,593 +1,130 @@
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  CalendarCheck,
-  Circle,
-  LayoutDashboard,
-  Mail,
-  MessageCircle,
-  PanelsTopLeft,
-  Smartphone,
-  Store,
-  Utensils,
-} from "lucide-react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Globe, Heart, Menu, MessageCircle, Scissors, ShieldCheck, ShoppingBag, Smartphone, Sparkles, X, CalendarCheck, Gem, Instagram, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
-import Layout from "../components/Layout";
-import ProjectVisual from "../components/ProjectVisual";
 import Seo from "../components/Seo";
-import { bookingUrl, emailUrl, siteConfig, whatsappUrl } from "../config/site";
-import { brands, cases, experience } from "../data/portfolio";
+import ProjectVisual from "../components/ProjectVisual";
+import { cases } from "../data/portfolio";
+import { whatsappUrl, emailUrl } from "../config/site";
 import { trackPortfolioEvent } from "../lib/analytics";
 
-const selectedSlugs = [
-  "lumea-estetica-avancada",
-  "emerson-psicologia-sexologia",
-  "bravus-agendamento",
-  "fluxo-financas-pessoais",
-  "clinica-viver-bem",
-  "malia-moda-zl",
-];
-
-const selectedCases = selectedSlugs
-  .map((slug) => cases.find((project) => project.slug === slug))
-  .filter((project): project is (typeof cases)[number] => Boolean(project));
-
-const otherCases = cases.filter((project) => !selectedSlugs.includes(project.slug));
-
-const services = [
-  {
-    icon: Store,
-    title: "Sites institucionais",
-    text: "Apresente seu negócio com clareza e transforme visitas em conversas e pedidos.",
-  },
-  {
-    icon: PanelsTopLeft,
-    title: "Landing pages",
-    text: "Divulgue uma oferta específica com uma página direta, rápida e preparada para converter.",
-  },
-  {
-    icon: CalendarCheck,
-    title: "Agendamento online",
-    text: "Permita que seus clientes consultem e reservem horários pelo celular.",
-  },
-  {
-    icon: Utensils,
-    title: "Cardápio e delivery",
-    text: "Receba mais pedidos sem depender apenas das redes sociais.",
-  },
-  {
-    icon: LayoutDashboard,
-    title: "Sistemas internos simples",
-    text: "Organize serviços, preços e informações em um único lugar.",
-  },
-  {
-    icon: Smartphone,
-    title: "Protótipos funcionais",
-    text: "Teste uma ideia na prática antes de investir no desenvolvimento completo.",
-  },
-];
-
 const plans = [
-  {
-    id: "essencial",
-    name: "Essencial",
-    price: 79,
-    regular: 99,
-    description: "Para quem quer começar a ter uma presença profissional na internet.",
-    features: ["Site de uma página", "Apresentação de serviços e galeria", "Integração com WhatsApp e Instagram"],
-    example: "LUMÉA",
-    examplePath: "/case/lumea-estetica-avancada",
-  },
-  {
-    id: "profissional",
-    name: "Profissional",
-    price: 149,
-    regular: 179,
-    description: "Para negócios que precisam apresentar sua estrutura e facilitar o atendimento.",
-    features: ["Site com até 5 páginas", "Domínio próprio", "Apresentação de equipe e serviços", "Agendamento online", "SEO básico"],
-    example: "Bravus",
-    examplePath: "/case/bravus-agendamento",
-  },
-  {
-    id: "vitrine-digital",
-    name: "Vitrine Digital",
-    price: 199,
-    regular: 249,
-    description: "Para lojas que querem divulgar produtos e receber pedidos pelo WhatsApp.",
-    features: ["Catálogo com até 30 produtos", "Painel de gerenciamento", "Categorias e filtros", "Pedidos pelo WhatsApp"],
-    example: "Malia",
-    examplePath: "/case/malia-moda-zl",
-  },
-  {
-    id: "ecommerce-premium",
-    name: "E-commerce Premium",
-    price: 329,
-    regular: 399,
-    description: "Para vender online com uma loja completa e gestão de pedidos.",
-    features: ["Loja com até 50 produtos", "Carrinho e pagamento via Pix e cartão", "Gestão de estoque, pedidos e vendas", "Frete e cupons"],
-    example: "Maison Boutique",
-    exampleUrl: "https://maison-boutique-bag.lovable.app/",
-  },
+  { id:"essencial", name:"Essencial", price:99, promo:79, audience:"Autônomas e pequenos negócios", description:"Seu primeiro site profissional, sem complicação.", features:["Site de uma página","Serviços e galeria de fotos","WhatsApp e Instagram","Hospedagem, manutenção e suporte"], example:"lumea-estetica-avancada" },
+  { id:"profissional", name:"Profissional", price:179, promo:149, audience:"Salões, clínicas e dentistas", description:"Uma presença completa para apresentar sua marca.", features:["Até 5 páginas","Domínio próprio .com.br","Equipe e serviços","Integração com agenda externa","SEO básico","Hospedagem, manutenção e suporte"], example:"bravus-agendamento" },
+  { id:"vitrine-digital", name:"Vitrine Digital", price:249, promo:199, audience:"Moda, joias e acessórios", description:"Um catálogo organizado para vender pelo WhatsApp.", features:["Cadastro inicial de até 30 produtos","Painel de gerenciamento","Categorias e filtros","Pedidos pelo WhatsApp","Hospedagem, manutenção e suporte"], example:"malia-moda-zl" },
+  { id:"ecommerce-premium", name:"E-commerce Premium", price:399, promo:329, audience:"Marcas que vendem online", description:"Uma loja completa para receber pedidos e pagamentos.", features:["Cadastro inicial de até 50 produtos","Carrinho, Pix e cartão","Estoque, pedidos e vendas","Integração de frete e cupons","Hospedagem, manutenção e suporte"], example:"" }
 ];
-
-const homeDescription =
-  "Portfólio de Luiz Felipe, Product Designer com experiência em produtos financeiros, mobile, pesquisa, estratégia e interfaces orientadas por dados.";
-
-function QuoteForm() {
-  function submitQuote(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const name = String(form.get("name") ?? "").trim();
-    const business = String(form.get("business") ?? "").trim();
-    const service = String(form.get("service") ?? "");
-    const details = String(form.get("details") ?? "").trim();
-    const message = [
-      "Olá, Luiz! Gostaria de solicitar um orçamento pelo portfólio.",
-      "",
-      "Nome: " + name,
-      "Negócio: " + (business || "Não informado"),
-      "Solução: " + service,
-      "Sobre o projeto: " + details,
-    ].join("\n");
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    const viaEmail = submitter?.getAttribute("value") === "email";
-    trackPortfolioEvent({
-      eventType: "contact_click",
-      target: viaEmail ? "email" : "whatsapp",
-      location: "quote_form",
-    });
-    window.location.href = viaEmail
-      ? emailUrl("Solicitação de orçamento pelo portfólio") + "&body=" + encodeURIComponent(message)
-      : whatsappUrl(message);
-  }
-
-  const fieldClass = "mt-2 block w-full min-w-0 rounded-lg border border-white/20 bg-zinc-950 px-3 py-3 text-base text-white placeholder:text-white/45 focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-400/50";
-
-  return (
-    <div id="orcamento" className="mt-6 scroll-mt-28 rounded-2xl border border-white/15 bg-white/[0.03] p-5 sm:p-8">
-      <span className="section-label">ORÇAMENTO / SEM COMPROMISSO</span>
-      <h3 className="mt-4 text-2xl font-semibold text-white sm:text-3xl">Conte um pouco sobre seu projeto.</h3>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">Preencha os campos e escolha como prefere conversar. Seu pedido será preparado para você enviar pelo WhatsApp ou e-mail.</p>
-      <form onSubmit={submitQuote} className="mt-6 grid gap-5 sm:grid-cols-2">
-        <label className="text-sm font-medium text-white/90">
-          Seu nome *
-          <input name="name" autoComplete="name" required maxLength={100} className={fieldClass} placeholder="Como posso chamar você?" />
-        </label>
-        <label className="text-sm font-medium text-white/90">
-          Nome do negócio (opcional)
-          <input name="business" autoComplete="organization" maxLength={120} className={fieldClass} placeholder="Nome da empresa ou marca" />
-        </label>
-        <label className="text-sm font-medium text-white/90 sm:col-span-2">
-          O que você precisa? *
-          <select name="service" required defaultValue="" className={fieldClass}>
-            <option value="" disabled>Selecione uma opção</option>
-            <option>Site institucional</option>
-            <option>Landing page</option>
-            <option>Loja virtual ou catálogo</option>
-            <option>Agendamento online</option>
-            <option>Sistema ou aplicativo</option>
-            <option>Ainda não sei, preciso de orientação</option>
-          </select>
-        </label>
-        <label className="text-sm font-medium text-white/90 sm:col-span-2">
-          Conte sobre sua ideia *
-          <textarea name="details" required rows={4} maxLength={1200} className={fieldClass} placeholder="O que deseja criar ou melhorar?" />
-        </label>
-        <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:flex-wrap">
-          <button type="submit" name="channel" value="whatsapp" className="contact-button primary">
-            Continuar no WhatsApp <MessageCircle size={18} aria-hidden="true" />
-          </button>
-          <button type="submit" name="channel" value="email" className="contact-button">
-            Continuar por e-mail <Mail size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <p className="text-xs leading-5 text-white/60 sm:col-span-2">Os campos não são armazenados pelo formulário. Revise e envie a mensagem no aplicativo escolhido para concluir o contato.</p>
-      </form>
-    </div>
-  );
+const niches = [
+  { title:"Beleza & estética", text:"Apresente seus procedimentos e facilite o primeiro contato.", icon:Scissors, message:"Tenho um salão ou negócio de beleza" },
+  { title:"Dentistas & clínicas", text:"Mostre sua equipe e serviços com clareza e credibilidade.", icon:Heart, message:"Tenho um consultório ou clínica" },
+  { title:"Moda & acessórios", text:"Valorize suas coleções com uma vitrine digital.", icon:Gem, message:"Tenho uma loja de moda ou acessórios" },
+  { title:"Lojas virtuais", text:"Receba pedidos, organize produtos e venda online.", icon:ShoppingBag, message:"Quero montar uma loja virtual" }
+];
+const examples = [
+  {slug:"lumea-estetica-avancada", title:"LUMÉA", label:"Estética avançada · Conceito", text:"Uma experiência editorial para valorizar procedimentos e a identidade da marca."},
+  {slug:"malia-moda-zl", title:"Malia", label:"Moda feminina · Portfólio", text:"Uma vitrine digital pensada para apresentar coleções e produtos."},
+  {slug:"bravus-agendamento", title:"Bravus", label:"Agendamento · Portfólio", text:"Uma jornada que facilita a descoberta de serviços e horários."},
+  {slug:"emerson-psicologia-sexologia", title:"Emerson Alexandre", label:"Site institucional · Portfólio", text:"Uma presença digital acolhedora com informações e contato."}
+];
+const faq = [
+  ["Preciso pagar pela criação do site?", "Não há taxa inicial de desenvolvimento nos planos apresentados. A primeira mensalidade é paga após a aprovação, antes da publicação. O contrato inicial é de 12 meses."],
+  ["O que está incluído na mensalidade?", "Criação, hospedagem, manutenção e suporte dentro do escopo contratado. Novas funcionalidades, alterações fora do plano e serviços externos são orçados separadamente."],
+  ["Como funciona o prazo de entrega?", "O prazo depende do plano e do recebimento dos materiais. Alinhamos o cronograma antes de iniciar o projeto."],
+  ["Meu site vai funcionar no celular?", "Sim. O design é responsivo, pensado para quem chega pelo Instagram, WhatsApp ou Google."],
+  ["Posso ter um domínio próprio?", "Sim. O domínio .com.br padrão está incluído no plano Profissional; nos demais, confirmamos as condições antes da contratação."],
+  ["Como funcionam os pagamentos de uma loja virtual?", "No E-commerce Premium, configuramos a integração de pagamento e frete conforme os serviços escolhidos. Tarifas de transação e ferramentas externas não estão incluídas."],
+  ["E se eu quiser cancelar?", "O contrato inicial é de 12 meses. As condições de cancelamento e eventual aquisição do site são explicadas antes da contratação."],
+  ["Não sei qual plano escolher. E agora?", "Me chame pelo WhatsApp. Conversamos sobre seu negócio e eu indico a solução mais adequada, sem compromisso."]
+];
+const generalMessage = "Olá, Luiz! Vi seus planos de sites e gostaria de conversar sobre meu negócio.";
+function Contact({ children, location, message = generalMessage, secondary = false }: { children: ReactNode; location:string; message?:string; secondary?:boolean }) {
+  return <a className={secondary ? "sales-button sales-secondary" : "sales-button sales-primary"} href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer" onClick={() => trackPortfolioEvent({eventType:"contact_click",target:"whatsapp",location})}>{children}<MessageCircle size={18} aria-hidden="true"/></a>;
 }
-
-export default function Home() {
-  const personSchema = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: siteConfig.name,
-    jobTitle: siteConfig.role,
-    email: siteConfig.email,
-    url: siteConfig.canonicalBaseUrl || undefined,
-    sameAs: [siteConfig.social.linkedin, siteConfig.social.instagram],
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "São Paulo",
-      addressRegion: "SP",
-      addressCountry: "BR",
-    },
-  };
-
-  return (
-    <Layout>
-      <Seo
-        title="Luiz Felipe — Product Designer"
-        description={homeDescription}
-        path="/"
-        image="/og/home.png"
-        jsonLd={personSchema}
-      />
-
-      <section className="hero-section">
-        <div className="page-shell relative z-10 pt-36 sm:pt-44">
-          <div className="hero-statusbar mb-8 flex flex-wrap items-center justify-between gap-4 pb-5">
-            <span>LUIZ FELIPE / PRODUCT DESIGNER / ZL-SP</span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-violet-400" />
-              DISPONÍVEL PARA NOVOS PROJETOS
-            </span>
-          </div>
-
-          <div className="hero-signal hero-signal-wide">
-            <div className="hero-primary">
-              <p className="hero-eyebrow">DESIGN DE PRODUTO · PESQUISA · ESTRATÉGIA · INTERFACE</p>
-              <h1 className="hero-title">
-                <span>PRODUTOS</span>
-                <span className="outline-text">CLAROS.</span>
-                <span>EXPERIÊNCIAS</span>
-                <span className="text-violet-400">MEMORÁVEIS.</span>
-              </h1>
-
-              <div className="hero-intro hero-intro-refined">
-                <div>
-                  <p className="hero-specialty">
-                    Product Designer com experiência em produtos financeiros, mobile, pesquisa,
-                    estratégia e interfaces orientadas por dados.
-                  </p>
-                  <p>Transformo problemas complexos em experiências digitais simples, humanas e confiáveis.</p>
-                </div>
-                <div>
-                  <a
-                    href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-contact-location="hero"
-                    className="signal-button signal-button-primary"
-                  >
-                    Falar no WhatsApp
-                    <MessageCircle size={16} aria-hidden="true" />
-                  </a>
-                  <a
-                    href="#projetos"
-                    className="signal-button"
-                    onClick={() =>
-                      trackPortfolioEvent({ eventType: "cta_click", target: "view_cases", location: "hero" })
-                    }
-                  >
-                    Ver cases
-                    <ArrowDown size={16} />
-                  </a>
-                  <a
-                    href="#planos"
-                    className="signal-button"
-                    onClick={() =>
-                      trackPortfolioEvent({ eventType: "cta_click", target: "plans", location: "hero" })
-                    }
-                  >
-                    Ver planos e preços
-                    <ArrowUpRight size={16} />
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="hero-capabilities" aria-label="Áreas de atuação">
-            <span>01 / Research</span>
-            <span>02 / Product Strategy</span>
-            <span>03 / UX & UI</span>
-            <span>04 / Design Systems</span>
-          </div>
-        </div>
-
-        <div className="hero-orb hero-orb-a" aria-hidden="true" />
-        <div className="hero-orb hero-orb-b" aria-hidden="true" />
-      </section>
-
-      <section className="proof-section border-y border-white/10" aria-labelledby="proof-title">
-        <div className="page-shell proof-layout">
-          <div>
-            <span className="section-label">EXPERIÊNCIA / CONTEXTO</span>
-            <h2 id="proof-title">Experiência em projetos para</h2>
-            <p>
-              Produtos financeiros, dados e experiências B2B construídos em contextos e equipes diferentes.
-            </p>
-          </div>
-          <div className="brand-proof-list" aria-label="Marcas relacionadas a projetos">
-            {brands.map((brand) => (
-              <span key={brand}>
-                {brand}
-                <Circle size={5} aria-hidden="true" />
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="planos" aria-labelledby="plans-title" className="section-space scroll-mt-24 border-b border-white/10">
-        <div className="page-shell">
-          <span className="section-label">SITES E LOJAS VIRTUAIS POR ASSINATURA</span>
-          <div className="mt-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <h2 id="plans-title" className="section-heading max-w-3xl">
-                Escolha o plano <span className="text-violet-400">do seu negócio.</span>
-              </h2>
-              <p className="mt-5 max-w-2xl text-base leading-7 text-white/70">
-                Criação do site inclusa, sem taxa inicial. Tenha uma presença digital profissional
-                com hospedagem, manutenção e suporte por uma mensalidade.
-              </p>
-            </div>
-            <div className="self-start rounded-full border border-violet-400/40 bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-200 lg:self-end">
-              Condição especial para os 5 primeiros clientes
-            </div>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {plans.map((plan) => (
-              <article key={plan.id} className={`relative flex min-w-0 flex-col rounded-2xl border p-5 sm:p-6 ${plan.id === "profissional" ? "border-violet-400/70 bg-violet-500/10" : "border-white/15 bg-white/[0.03]"}`}>
-                <div className="min-h-[7rem]">
-                  <h3 className="text-xl font-semibold text-white">{plan.name}</h3>
-                  <p className="mt-3 text-sm leading-6 text-white/65">{plan.description}</p>
-                </div>
-                <div className="mt-5 border-b border-white/10 pb-6">
-                  <p className="text-sm text-white/60">De <s>R$ {plan.regular}/mês</s></p>
-                  <p className="mt-1 flex flex-wrap items-baseline gap-1 text-violet-200">
-                    <span className="text-3xl font-bold tracking-tight sm:text-4xl">R$ {plan.price}</span>
-                    <span className="text-sm text-white/65">/mês</span>
-                  </p>
-                </div>
-                <ul className="mb-7 mt-6 flex-1 space-y-3 text-sm leading-6 text-white/80">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2">
-                      <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                {plan.examplePath ? (
-                  <Link to={plan.examplePath} className="mb-4 inline-flex items-center gap-1 text-sm text-violet-200 underline underline-offset-4"
-                    onClick={() => trackPortfolioEvent({ eventType: "project_open", target: plan.examplePath!, location: "plan_" + plan.id })}>
-                    Referência: {plan.example} <ArrowUpRight size={14} />
-                  </Link>
-                ) : (
-                  <a href={plan.exampleUrl} target="_blank" rel="noreferrer" className="mb-4 inline-flex items-center gap-1 text-sm text-violet-200 underline underline-offset-4"
-                    onClick={() => trackPortfolioEvent({ eventType: "project_open", target: "maison-boutique", location: "plan_" + plan.id })}>
-                    Referência: {plan.example} <ArrowUpRight size={14} />
-                  </a>
-                )}
-                <a href={whatsappUrl(`Olá, Luiz! Tenho interesse no plano ${plan.name} de R$ ${plan.price}/mês. Gostaria de saber mais.`)}
-                  target="_blank" rel="noreferrer" data-contact-location={"plan_" + plan.id}
-                  aria-label={`Escolher o plano ${plan.name} pelo WhatsApp`}
-                  className={`flex min-h-12 items-center justify-between gap-2 rounded-lg border px-4 py-3 text-sm font-semibold transition-colors ${plan.id === "profissional" ? "border-violet-400 bg-violet-400 text-zinc-950 hover:bg-violet-300" : "border-white/20 text-white hover:border-violet-400 hover:bg-violet-500/10"}`}>
-                  Escolher plano <ArrowUpRight size={17} />
-                </a>
-              </article>
-            ))}
-          </div>
-          <div className="mt-6 rounded-xl border border-white/10 p-5 text-sm leading-7 text-white/70">
-            <h3 className="font-semibold text-white">Condições da assinatura</h3>
-            <p className="mt-2">Contrato inicial de 12 meses. Primeira mensalidade antes da publicação.
-              Domínio registrado em nome do cliente. Alterações inclusas são limitadas e não cumulativas;
-              solicitações extras são orçadas à parte. Valores promocionais limitados aos 5 primeiros clientes.</p>
-            <p className="mt-2 text-xs text-white/55">As referências são exemplos de design e experiência, não uma garantia de que todos os recursos estejam disponíveis nas demonstrações.</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="projetos" className="section-space">
-        <div className="page-shell">
-          <div className="section-label">01 / CASES SELECIONADOS</div>
-          <div className="mt-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-            <h2 className="section-heading max-w-4xl">
-              Problemas diversos. <span className="text-violet-400">Decisões explicadas.</span>
-            </h2>
-            <p className="max-w-sm text-sm leading-7 text-white/60">
-              Uma seleção curta de trabalhos profissionais e conceituais, com contexto, processo e limites claramente sinalizados.
-            </p>
-          </div>
-
-          <div className="project-grid mt-16">
-            {selectedCases.map((project) => (
-              <Link
-                key={project.slug}
-                to={`/case/${project.slug}`}
-                className="project-card group"
-                onClick={() =>
-                  trackPortfolioEvent({ eventType: "project_open", target: project.slug, location: "selected_cases" })
-                }
-              >
-                <div className="project-meta">
-                  <span>{project.index}</span>
-                  <span>CASE STUDY</span>
-                  <span>{project.eyebrow}</span>
-                  {project.nda && <span>NDA / detalhes adaptados</span>}
-                </div>
-                <div className="project-card-body">
-                  <div className="project-card-copy flex flex-col justify-between gap-10 py-3">
-                    <div>
-                      <h3>{project.title}</h3>
-                      <p>{project.summary}</p>
-                    </div>
-                    <div>
-                      <div className="mb-6 flex flex-wrap gap-2">
-                        {project.tags.map((tag) => <span key={tag} className="mini-tag">{tag}</span>)}
-                      </div>
-                      <span className="project-link">{project.interactive ? "Explorar o case interativo" : "Explorar o processo"} <ArrowRight size={18} /></span>
-                    </div>
-                  </div>
-                  <ProjectVisual kind={project.visual} compact />
-                </div>
-              </Link>
-            ))}
-          </div>
-
-          {otherCases.length > 0 && <div className="other-projects">
-            <div>
-              <span className="section-label">OUTROS PROJETOS</span>
-              <p>Outros recortes do meu trabalho, sem repetir a galeria principal.</p>
-            </div>
-            <div>
-              {otherCases.map((project) => (
-                <Link
-                  to={`/case/${project.slug}`}
-                  key={project.slug}
-                  onClick={() =>
-                    trackPortfolioEvent({ eventType: "project_open", target: project.slug, location: "other_cases" })
-                  }
-                >
-                  <span>{project.index}</span>
-                  <strong>{project.title}</strong>
-                  <small>{project.eyebrow}</small>
-                  <ArrowUpRight size={18} aria-hidden="true" />
-                </Link>
-              ))}
-            </div>
-          </div>}
-        </div>
-      </section>
-
-      <section id="servicos" className="local-services section-space border-y border-white/10">
-        <div className="page-shell">
-          <div className="section-label">02 / PARA PEQUENOS NEGÓCIOS</div>
-          <div className="services-heading">
-            <h2>Soluções para <span>negócios locais</span></h2>
-            <p>
-              Além de produtos digitais, desenvolvo soluções práticas para pequenos negócios
-              venderem, atenderem e organizarem melhor seus serviços.
-            </p>
-          </div>
-
-          <div className="services-grid">
-            {services.map(({ icon: Icon, title, text }, index) => (
-              <article className="service-card" key={title}>
-                <div><span>{String(index + 1).padStart(2, "0")}</span><Icon size={22} aria-hidden="true" /></div>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
-            ))}
-          </div>
-
-          <div className="services-cta">
-            <div>
-              <strong>Quer organizar uma ideia ou melhorar um serviço?</strong>
-              <span>Podemos começar por uma conversa curta e sem linguagem técnica.</span>
-            </div>
-            <div>
-              <a
-                href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre meu negócio.")}
-                target="_blank"
-                rel="noreferrer"
-                className="contact-button primary"
-                aria-label="Conversar sobre meu negócio pelo WhatsApp"
-                onClick={() =>
-                  trackPortfolioEvent({ eventType: "contact_click", target: "whatsapp", location: "services" })
-                }
-              >
-                Conversar sobre meu negócio
-                <ArrowUpRight size={18} />
-              </a>
-              <a
-                href={bookingUrl()}
-                target="_blank"
-                rel="noreferrer"
-                className="contact-button"
-                onClick={() =>
-                  trackPortfolioEvent({ eventType: "contact_click", target: "booking", location: "services" })
-                }
-              >
-                Agendar uma conversa
-                <CalendarCheck size={18} />
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="experiencia" className="section-space">
-        <div className="page-shell">
-          <div className="section-label">03 / EXPERIÊNCIA PROFISSIONAL</div>
-          <div className="experience-summary">
-            <h2>Experiência acumulada em Product Design e UX/UI desde 2022</h2>
-            <p>Atuação em produto financeiro mobile e produtos orientados por dados.</p>
-          </div>
-          <div className="mt-12 divide-y divide-white/10 border-y border-white/10">
-            {experience.map((item) => (
-              <div key={item.company} className="experience-row">
-                <span>{item.period}</span>
-                <div><h3>{item.role}</h3><p>{item.company}</p></div>
-                <p>{item.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="home-about section-space border-y border-white/10">
-        <div className="page-shell home-about-grid">
-          <div>
-            <span className="section-label">04 / SOBRE</span>
-            <h2>Produto, repertório e realidade de uso.</h2>
-          </div>
-          <div>
-            <p>
-              Sou Luiz Felipe, Product Designer da Zona Leste de São Paulo. Minha origem,
-              os jogos, a cultura pop e o esporte influenciam a forma como observo sistemas,
-              escuto pessoas e desenho experiências mais humanas.
-            </p>
-            <Link to="/sobre" className="about-more-link">
-              Conhecer minha história <ArrowUpRight size={18} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section id="contato" className="section-space scroll-mt-24 pt-10">
-        <div className="page-shell">
-          <div className="contact-panel">
-            <div className="relative z-10">
-              <span className="section-label border-white/20 text-white/60">05 / CONTATO</span>
-              <h2>TEM UM PROBLEMA<br />INTERESSANTE PARA<br /><span>RESOLVER?</span></h2>
-              <p className="mt-6 max-w-lg text-base leading-7 text-white/75">Quer tirar uma ideia do papel ou melhorar seu negócio? Vamos conversar sem compromisso.</p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <a href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
-                  target="_blank" rel="noreferrer" data-contact-location="contact_section" className="contact-button primary">
-                  Falar no WhatsApp <MessageCircle size={18} aria-hidden="true" />
-                </a>
-                <a href="#orcamento" className="contact-button"
-                  onClick={() => trackPortfolioEvent({ eventType: "cta_click", target: "quote_form", location: "contact_section" })}>
-                  Solicitar orçamento <ArrowDown size={18} aria-hidden="true" />
-                </a>
-                <a href={bookingUrl()} target="_blank" rel="noreferrer" data-contact-location="contact_section" className="contact-button">
-                  Agendar conversa <CalendarCheck size={18} aria-hidden="true" />
-                </a>
-                <a href={emailUrl("Contato pelo portfólio")} data-contact-location="contact_section" className="contact-button">
-                  E-mail <Mail size={18} aria-hidden="true" />
-                </a>
-                <a href={siteConfig.social.linkedin} target="_blank" rel="noreferrer" data-contact-location="contact_section" className="contact-button">
-                  LinkedIn <ArrowUpRight size={18} aria-hidden="true" />
-                </a>
-                <a href={siteConfig.social.instagram} target="_blank" rel="noreferrer" data-contact-location="contact_section" className="contact-button">
-                  Instagram <ArrowUpRight size={18} aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-            <div className="contact-orbit" aria-hidden="true">
-              <div className="orbit orbit-a" />
-              <div className="orbit orbit-b" />
-              <div className="orbit-dot" />
-            </div>
-          </div>
-          <QuoteForm />
-        </div>
-      </section>
-    </Layout>
-  );
+function Reveal({ children, className="" }: { children:ReactNode; className?:string }) {
+  const ref=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const el=ref.current;
+    if(!el || typeof IntersectionObserver==="undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){el.classList.add("sales-revealed");observer.disconnect();}
+    },{threshold:0.1});
+    el.classList.add("sales-reveal-ready");observer.observe(el);
+    return ()=>observer.disconnect();
+  },[]);
+  return <div ref={ref} className={"sales-reveal "+className}>{children}</div>;
 }
+function SectionTitle({ eyebrow, title, text }: {eyebrow:string;title:string;text:string}) {
+  return <div className="sales-section-title"><span className="sales-kicker">{eyebrow}</span><h2>{title}</h2><p>{text}</p></div>;
+}
+export default function Home(){
+  const [menu,setMenu]=useState(false);
+  const [openFaq,setOpenFaq]=useState<number|null>(0);
+  const planRef=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    const el=planRef.current;
+    if(!el || typeof IntersectionObserver==="undefined") return;
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){trackPortfolioEvent({eventType:"cta_click",target:"plans_view",location:"plans"});observer.disconnect();}
+    },{threshold:0.12});
+    observer.observe(el);return ()=>observer.disconnect();
+  },[]);
+  return <div className="sales-root">
+    <Seo title="Sites profissionais por assinatura | Luiz Felipe" description="Sites, catálogos e lojas virtuais personalizados para empreendedoras. Planos mensais, criação inclusa, hospedagem e suporte. Solicite um orçamento pelo WhatsApp." path="/" />
+    <style>{salesCss}</style>
+    <a className="sales-skip" href="#conteudo-principal">Pular para conteúdo</a>
+    <header className="sales-header"><div className="sales-wrap sales-nav">
+      <a href="/" className="sales-brand" aria-label="Luiz Felipe, início"><span>LF<span className="sales-brand-dot">.</span></span><span className="sales-brand-name">Luiz Felipe<small>Sites & experiências digitais</small></span></a>
+      <nav className="sales-desktop-nav" aria-label="Navegação principal"><a href="#solucoes">Soluções</a><a href="#planos">Planos</a><a href="#projetos">Projetos</a><a href="#faq">Dúvidas</a></nav>
+      <div className="sales-nav-actions"><a className="sales-nav-contact" href={whatsappUrl(generalMessage)} target="_blank" rel="noopener noreferrer" onClick={()=>trackPortfolioEvent({eventType:"contact_click",target:"whatsapp",location:"header"})}><MessageCircle size={17}/> <span>Conversar</span></a><button type="button" className="sales-menu" aria-label={menu?"Fechar menu":"Abrir menu"} aria-expanded={menu} aria-controls="sales-mobile-nav" onClick={()=>setMenu(!menu)}>{menu?<X size={22}/>:<Menu size={22}/>}</button></div>
+    </div>{menu&&<nav id="sales-mobile-nav" className="sales-mobile-nav" aria-label="Navegação móvel">{[["Soluções","#solucoes"],["Planos","#planos"],["Projetos","#projetos"],["Dúvidas","#faq"]].map(([label,href])=><a key={href} href={href} onClick={()=>setMenu(false)}>{label}</a>)}</nav>}</header>
+    <main id="conteudo-principal">
+      <section className="sales-hero">
+        <div className="sales-glow" aria-hidden="true"/><div className="sales-grid-bg" aria-hidden="true"/>
+        <div className="sales-wrap sales-hero-grid">
+          <div className="sales-hero-copy">
+            <span className="sales-pill"><Sparkles size={15}/> Sites por assinatura para empreendedoras</span>
+            <h1>Seu negócio merece <span className="sales-gradient">uma presença digital incrível.</span></h1>
+            <p>Tenha um site profissional ou uma loja virtual com a identidade da sua marca. Eu cuido da criação, da hospedagem e do suporte, enquanto você foca no seu negócio.</p>
+            <div className="sales-hero-price"><span>A partir de</span><strong>R$ 99<small>/mês</small></strong><span className="sales-hero-note">Sem taxa inicial de criação</span></div>
+            <div className="sales-actions"><Contact location="hero">Quero meu site</Contact><a className="sales-button sales-secondary" href="#planos" onClick={()=>trackPortfolioEvent({eventType:"cta_click",target:"plans",location:"hero"})}>Ver planos e preços <ArrowRight size={18}/></a></div>
+            <div className="sales-trust"><span><Check size={15}/> Design personalizado</span><span><Check size={15}/> Atendimento humano</span><span><Check size={15}/> Brasil inteiro</span></div>
+          </div>
+          <div className="sales-hero-art" aria-label="Exemplo conceitual de site para estética">
+            <div className="sales-browser"><div className="sales-browser-bar"><span/><span/><span/><div>luméa · estética avançada</div><Globe size={14}/></div><div className="sales-browser-img"><img src="/images/lumea/hero.jpg" alt="Imagem editorial do projeto conceitual Luméa" fetchPriority="high"/><div className="sales-browser-copy"><small>L U M É A</small><strong>Beleza que<br/>começa em você.</strong><span>Conheça os cuidados <ArrowUpRight size={12}/></span></div></div><div className="sales-browser-bottom"><span/><span/><span/></div></div>
+            <div className="sales-phone" aria-hidden="true"><div className="sales-phone-top"/><div className="sales-phone-photo"><img src="/images/lumea/hero.jpg" alt=""/><strong>LUMÉA</strong></div><div className="sales-phone-body"><b>Sua beleza, seu cuidado.</b><span/><span/><div>Agendar atendimento</div></div></div>
+            <div className="sales-float"><span><Smartphone size={20}/></span><div><strong>Feito para o celular</strong><small>Uma experiência em qualquer tela</small></div></div>
+            <div className="sales-art-caption">Prévia ilustrativa · Projeto conceitual</div>
+          </div>
+        </div>
+      </section>
+      <div className="sales-proof"><div className="sales-wrap sales-proof-grid">{[{icon:Globe,title:"Seu site, sua marca",text:"Personalização de verdade"},{icon:ShieldCheck,title:"Tudo em um só plano",text:"Hospedagem e suporte"},{icon:CalendarCheck,title:"Contato sem barreiras",text:"WhatsApp e agenda"}].map(({icon:Icon,title,text})=><div key={title}><Icon size={24}/><span><strong>{title}</strong><small>{text}</small></span></div>)}</div></div>
+      <section id="solucoes" className="sales-section sales-wrap"><Reveal><SectionTitle eyebrow="PARA CADA NEGÓCIO" title="Um site que combina com a sua marca." text="Seja para apresentar seus serviços, organizar agendamentos ou vender produtos, existe uma solução para você."/></Reveal><div className="sales-niches">{niches.map(({icon:Icon,title,text,message})=><Reveal key={title} className="sales-niche"><div className="sales-icon"><Icon size={25}/></div><h3>{title}</h3><p>{text}</p><a href={whatsappUrl("Olá, Luiz! "+message+". Gostaria de conhecer seus planos.")} target="_blank" rel="noopener noreferrer" onClick={()=>trackPortfolioEvent({eventType:"contact_click",target:"whatsapp",location:"niche_"+title})}>Quero saber mais <ArrowUpRight size={16}/></a></Reveal>)}</div></section>
+      <section id="planos" ref={planRef} className="sales-section sales-pricing"><div className="sales-wrap"><Reveal><SectionTitle eyebrow="PLANOS MENSAIS" title="Escolha o plano ideal para você." text="Criação inclusa, sem taxa inicial. Uma mensalidade para colocar seu negócio na internet e manter seu site atualizado dentro do escopo."/></Reveal><div className="sales-plans">{plans.map(plan=><Reveal key={plan.id} className={"sales-plan "+(plan.id==="profissional"?"sales-featured":"")}><div className="sales-plan-inner">{plan.id==="profissional"&&<span className="sales-plan-badge"><Sparkles size={13}/> Recomendado</span>}<h3>{plan.name}</h3><span className="sales-plan-audience">{plan.audience}</span><p>{plan.description}</p><div className="sales-plan-price"><strong>R$ {plan.price}</strong><span>/mês</span></div><small className="sales-promo">Condição de lançamento: R$ {plan.promo}/mês*</small><Contact location={"plan_"+plan.id} message={"Olá, Luiz! Tenho interesse no plano "+plan.name+". Gostaria de confirmar o valor e saber mais."} secondary={plan.id!=="profissional"}>Quero este plano</Contact><div className="sales-plan-divider"/><ul>{plan.features.map(feature=><li key={feature}><Check size={17}/><span>{feature}</span></li>)}</ul>{plan.example?<Link className="sales-example-link" to={"/case/"+plan.example} onClick={()=>trackPortfolioEvent({eventType:"project_open",target:plan.example,location:"plan_"+plan.id})}>Ver exemplo <ArrowUpRight size={15}/></Link>:<a className="sales-example-link" href="https://maison-boutique-bag.lovable.app/" target="_blank" rel="noopener noreferrer" onClick={()=>trackPortfolioEvent({eventType:"project_open",target:"maison-boutique",location:"plan_"+plan.id})}>Ver loja de demonstração <ArrowUpRight size={15}/></a>}</div></Reveal>)}</div><p className="sales-terms">* Condição especial para as cinco primeiras contratações, sujeita à disponibilidade, durante os primeiros 12 meses. Contrato inicial de 12 meses. Primeira mensalidade antes da publicação. Serviços externos, tarifas de transação e itens fora do escopo cobrados separadamente.</p></div></section>
+      <section id="projetos" className="sales-section sales-wrap"><Reveal><SectionTitle eyebrow="VEJA NA PRÁTICA" title="Design que valoriza cada detalhe." text="Explore projetos do meu portfólio e demonstrações de como sua presença digital pode ficar."/></Reveal><div className="sales-projects">{examples.map(example=>{const project=cases.find(item=>item.slug===example.slug);if(!project)return null;return <Reveal key={example.slug} className="sales-project"><Link to={"/case/"+example.slug} onClick={()=>trackPortfolioEvent({eventType:"project_open",target:example.slug,location:"sales_showcase"})}><div className="sales-project-visual"><ProjectVisual kind={project.visual} compact/></div><div className="sales-project-copy"><span>{example.label}</span><h3>{example.title}<ArrowUpRight size={22}/></h3><p>{example.text}</p></div></Link></Reveal>})}</div><div className="sales-demo"><div><span className="sales-kicker">LOJA VIRTUAL DEMONSTRATIVA</span><h3>Maison Boutique</h3><p>Conheça uma demonstração de e-commerce para o mercado feminino.</p></div><a className="sales-button sales-secondary" href="https://maison-boutique-bag.lovable.app/" target="_blank" rel="noopener noreferrer" onClick={()=>trackPortfolioEvent({eventType:"project_open",target:"maison-boutique",location:"sales_showcase"})}>Explorar demonstração <ArrowUpRight size={18}/></a></div></section>
+      <section className="sales-section sales-process"><div className="sales-wrap"><Reveal><SectionTitle eyebrow="SIMPLES DO COMEÇO AO FIM" title="Seu site em três etapas." text="Sem complicação técnica. Você acompanha as decisões e aprova o resultado antes da publicação."/></Reveal><div className="sales-steps">{[["01","Conversamos","Você me conta sobre seu negócio, seus objetivos e o plano que faz sentido."],["02","Eu crio","Desenvolvo o site com a identidade da sua marca e apresento para aprovação."],["03","Seu site vai ao ar","Publicamos e você conta com hospedagem, manutenção e suporte dentro do plano."]].map(([n,title,text])=><Reveal key={n} className="sales-step"><span>{n}</span><h3>{title}</h3><p>{text}</p></Reveal>)}</div></div></section>
+      <section id="experiencia" className="sales-section sales-wrap"><Reveal className="sales-about"><div className="sales-about-monogram" aria-hidden="true">LF<span>.</span></div><div><span className="sales-kicker">QUEM ESTÁ POR TRÁS</span><h2>Oi, sou Luiz Felipe.</h2><p>Sou Product Designer e desenvolvo experiências digitais. Minha proposta é aproximar o design profissional dos pequenos negócios, com soluções que façam sentido para sua realidade.</p><Link to="/sobre" className="sales-example-link">Conheça minha trajetória <ArrowUpRight size={16}/></Link></div></Reveal></section>
+      <section id="faq" className="sales-section sales-wrap sales-faq"><Reveal><SectionTitle eyebrow="PERGUNTAS FREQUENTES" title="Ainda tem dúvidas?" text="Entenda como funciona antes de contratar."/></Reveal><div className="sales-questions">{faq.map(([question,answer],i)=><div className="sales-question" key={question}><h3><button type="button" aria-expanded={openFaq===i} aria-controls={"answer-"+i} id={"question-"+i} onClick={()=>setOpenFaq(openFaq===i?null:i)}>{question}<ChevronDown size={21} className={openFaq===i?"sales-chevron-open":""}/></button></h3><div id={"answer-"+i} role="region" aria-labelledby={"question-"+i} className={"sales-answer "+(openFaq===i?"is-open":"")} aria-hidden={openFaq!==i}><div><p>{answer}</p></div></div></div>)}</div></section>
+      <section id="contato" className="sales-section sales-wrap"><Reveal className="sales-final"><div className="sales-final-glow" aria-hidden="true"/><span className="sales-pill"><Sparkles size={15}/> Vamos criar algo incrível?</span><h2>O próximo passo do seu negócio começa aqui.</h2><p>Me conte o que você precisa. Vamos encontrar uma solução que combine com sua marca e seu orçamento.</p><Contact location="final_cta">Conversar pelo WhatsApp</Contact><a className="sales-email" href={emailUrl("Quero conhecer seus planos de sites")} onClick={()=>trackPortfolioEvent({eventType:"contact_click",target:"email",location:"final_cta"})}><Mail size={16}/> Prefiro conversar por e-mail</a></Reveal></section>
+    </main>
+    <footer className="sales-footer sales-wrap"><div><strong>Luiz Felipe<span>.</span></strong><p>Design e soluções digitais · Atendimento online em todo o Brasil</p></div><div><Link to="/sobre">Sobre mim</Link><a href="#planos">Planos</a><a href="https://www.instagram.com/luiz.felipedesign" target="_blank" rel="noopener noreferrer" onClick={()=>trackPortfolioEvent({eventType:"contact_click",target:"instagram",location:"footer"})}><Instagram size={18}/> Instagram</a></div></footer>
+  </div>;
+}
+const salesCss = `
+.sales-root{--sales-bg:#0c0913;--sales-panel:#171120;--sales-border:#392b49;--sales-text:#f9f5ff;--sales-muted:#c6bbd3;--sales-violet:#a78bfa;background:var(--sales-bg);color:var(--sales-text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55;overflow-x:clip;min-height:100vh;isolation:isolate}
+.sales-root *{box-sizing:border-box}.sales-root a{text-decoration:none;color:inherit}.sales-root button{font:inherit;cursor:pointer}.sales-root :focus-visible{outline:3px solid #e1d0ff;outline-offset:4px}.sales-root section[id]{scroll-margin-top:92px}.sales-wrap{width:min(1180px,calc(100% - 48px));margin-inline:auto}.sales-skip{position:fixed;top:0;left:10px;z-index:200;transform:translateY(-130%);background:#fff;color:#100b18!important;padding:12px}.sales-skip:focus{transform:none}
+.sales-header{position:sticky;top:0;z-index:55;background:rgba(12,9,19,.88);backdrop-filter:blur(18px);border-bottom:1px solid #ffffff13}.sales-nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}.sales-brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.05em;font-size:25px;white-space:nowrap}.sales-brand-dot,.sales-footer strong span{color:#ac8cfa}.sales-brand-name{font-size:14px;letter-spacing:0;line-height:1.3}.sales-brand-name small{display:block;font-size:10px;color:var(--sales-muted);font-weight:500}.sales-desktop-nav{display:flex;gap:25px;font-size:14px;color:var(--sales-muted)}.sales-desktop-nav a:hover{color:white}.sales-nav-actions{display:flex;align-items:center;gap:10px}.sales-nav-contact{display:flex;align-items:center;gap:8px;padding:10px 15px;border:1px solid #8061c8;border-radius:12px;font-size:13px;font-weight:650;white-space:nowrap}.sales-nav-contact:hover{background:#2b1b45}.sales-menu{display:none;border:1px solid var(--sales-border);border-radius:10px;background:transparent;color:white;padding:9px}.sales-mobile-nav{display:none}
+.sales-hero{position:relative;overflow:hidden;padding:90px 0 100px;background:radial-gradient(ellipse at 78% 38%,#261744 0%,transparent 55%)}.sales-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 25%,#9c5cf82c,transparent 47%);animation:sales-aurora 9s ease-in-out infinite alternate}.sales-grid-bg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#b28aff0b 1px,transparent 1px),linear-gradient(90deg,#b28aff0b 1px,transparent 1px);background-size:52px 52px;mask-image:radial-gradient(ellipse at 75% 50%,black,transparent 75%)}.sales-hero-grid{position:relative;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:65px}.sales-hero-copy{animation:sales-enter .65s both}.sales-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #a78bfa45;background:#a78bfa10;color:#dfd0ff;border-radius:99px;padding:7px 12px;font-size:12px;font-weight:600;line-height:1.4}.sales-hero h1{font-size:clamp(42px,5.5vw,78px);line-height:1.04;letter-spacing:-.067em;font-weight:750;margin:22px 0}.sales-gradient{display:block;color:#bd9fff;background:linear-gradient(105deg,#eee2ff 0%,#b18cff 37%,#dca7f5 58%,#b18cff 78%,#eee2ff 100%);background-size:220% auto;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:sales-gradient 8s linear infinite}.sales-hero-copy>p{font-size:17px;color:var(--sales-muted);max-width:580px;line-height:1.65}.sales-hero-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 11px;margin:23px 0;color:var(--sales-muted);font-size:13px}.sales-hero-price strong{font-size:36px;letter-spacing:-.06em;color:white;line-height:1.2}.sales-hero-price strong small{font-size:14px;font-weight:500;letter-spacing:0}.sales-hero-note{color:#d7bfff!important}.sales-actions{display:flex;gap:12px;flex-wrap:wrap}.sales-button{min-height:51px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 19px;border-radius:13px;font-size:14px;font-weight:700;line-height:1.35;transition:transform .2s,background .2s,box-shadow .2s;border:1px solid transparent;position:relative;overflow:hidden}.sales-button:hover{transform:translateY(-2px)}.sales-button:active{transform:scale(.98)}.sales-primary{color:white!important;background:linear-gradient(110deg,#7946d4,#6335bd);border-color:#ae92ff70;box-shadow:0 8px 30px #6c3cd43b}.sales-primary:hover{background:#7546d1;box-shadow:0 12px 36px #8b5cf665}.sales-primary:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 25%,#ffffff25 50%,transparent 75%);transform:translateX(-130%);animation:sales-shine 6s ease-in-out infinite;pointer-events:none}.sales-secondary{background:#ffffff06;border-color:#786294;color:#f5efff!important}.sales-secondary:hover{background:#a78bfa15}.sales-trust{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:22px;color:#c8bdd5;font-size:12px}.sales-trust span{display:flex;align-items:center;gap:4px}.sales-trust svg{color:#b995ff;flex-shrink:0}
+.sales-hero-art{position:relative;min-width:0;padding:15px 13px 45px 0;animation:sales-enter .75s .12s both}.sales-browser{border:1px solid #b89aec55;border-radius:18px;background:#241b31;overflow:hidden;box-shadow:0 35px 90px #0008;transform:rotate(-2deg)}.sales-browser-bar{height:35px;display:flex;align-items:center;gap:5px;padding:0 12px;color:#d8cae9}.sales-browser-bar>span{height:6px;width:6px;border-radius:50%;background:#9f85bb}.sales-browser-bar>div{flex:1;text-align:center;font-size:10px}.sales-browser-img{height:clamp(210px,29vw,350px);position:relative;overflow:hidden;background:#79645f}.sales-browser-img img,.sales-phone-photo img{width:100%;height:100%;object-fit:cover;display:block}.sales-browser-img:after,.sales-phone-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#33231ea0,transparent 85%)}.sales-browser-copy{position:absolute;z-index:1;left:7%;top:20%;color:#fff8eb}.sales-browser-copy small{font-size:11px;letter-spacing:.2em}.sales-browser-copy strong{display:block;font-family:Georgia,serif;font-weight:400;font-size:clamp(26px,3.6vw,49px);line-height:1.1;margin:17px 0}.sales-browser-copy span{display:inline-flex;gap:6px;align-items:center;border:1px solid #fff9;border-radius:99px;padding:7px 10px;font-size:10px}.sales-browser-bottom{height:55px;display:flex;gap:7px;padding:12px;background:#e9ddcd}.sales-browser-bottom span{flex:1;background:#bba99c;border-radius:5px}.sales-phone{position:absolute;right:0;bottom:30px;width:29%;min-width:95px;border:5px solid #221a2b;border-radius:19px;background:#f8eee4;box-shadow:0 15px 40px #0009;overflow:hidden;transform:rotate(6deg);animation:sales-float 5s ease-in-out infinite}.sales-phone-top{height:14px;background:#221a2b}.sales-phone-photo{height:105px;position:relative;overflow:hidden}.sales-phone-photo strong{position:absolute;z-index:1;color:white;top:12px;left:9px;font-size:9px;letter-spacing:.12em}.sales-phone-body{padding:9px;color:#4b3630;line-height:1.25}.sales-phone-body b{font-size:11px}.sales-phone-body>span{display:block;height:4px;background:#c7b4a3;border-radius:4px;margin-top:7px}.sales-phone-body>div{margin-top:9px;background:#6b4c43;color:white;font-size:7px;text-align:center;padding:5px 2px;border-radius:4px}.sales-float{display:flex;gap:8px;align-items:center;position:absolute;left:-8px;bottom:18px;background:#20152eeb;border:1px solid #bca2ee54;border-radius:12px;padding:10px;box-shadow:0 15px 40px #0006}.sales-float>span{display:grid;place-items:center;border-radius:9px;background:#a78bfa23;color:#c5a7ff;padding:8px}.sales-float strong,.sales-float small{display:block;font-size:12px}.sales-float small{font-size:10px;color:var(--sales-muted)}.sales-art-caption{position:absolute;bottom:-12px;left:4px;color:#b8a9c8;font-size:10px}
+.sales-proof{border-block:1px solid #ffffff14;background:#ffffff03}.sales-proof-grid{display:grid;grid-template-columns:repeat(3,1fr);padding-block:25px;gap:15px}.sales-proof-grid>div{display:flex;align-items:center;justify-content:center;gap:12px}.sales-proof-grid svg{color:#bfa0ff;flex-shrink:0}.sales-proof-grid strong,.sales-proof-grid small{display:block}.sales-proof-grid strong{font-size:14px}.sales-proof-grid small{font-size:12px;color:var(--sales-muted)}
+.sales-section{padding-block:78px}.sales-section-title{text-align:center;max-width:760px;margin:0 auto 35px}.sales-kicker{font-size:11px;letter-spacing:.14em;font-weight:750;color:#c6abff}.sales-section-title h2,.sales-about h2,.sales-final h2{font-size:clamp(32px,4.1vw,52px);font-weight:730;line-height:1.1;letter-spacing:-.05em;margin:10px 0 13px}.sales-section-title p,.sales-about p,.sales-final p{font-size:16px;color:var(--sales-muted);line-height:1.65}.sales-niches{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.sales-niche,.sales-step{border:1px solid var(--sales-border);border-radius:18px;padding:23px;background:radial-gradient(ellipse at top left,#a78bfa12,transparent 65%),var(--sales-panel);transition:border .2s,transform .2s}.sales-niche:hover{border-color:#a78bfa;transform:translateY(-3px)}.sales-icon{width:48px;height:48px;display:grid;place-items:center;background:#a78bfa17;border:1px solid #a78bfa33;border-radius:13px;color:#ccb3ff}.sales-niche h3,.sales-step h3{font-size:19px;font-weight:650;letter-spacing:-.025em;margin:16px 0 7px}.sales-niche p,.sales-step p{color:var(--sales-muted);font-size:14px;line-height:1.55}.sales-niche a,.sales-example-link{display:inline-flex;align-items:center;gap:5px;color:#d0b9ff!important;font-size:13px;font-weight:650;margin-top:17px}.sales-niche a:hover,.sales-example-link:hover{text-decoration:underline}
+.sales-pricing{background:radial-gradient(ellipse at 50% 0%,#5d319d22,transparent 65%),#110c19;border-block:1px solid #ffffff0d}.sales-plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;align-items:stretch}.sales-plan{position:relative;border-radius:20px;background:#3b2b4c;padding:1px;min-width:0;overflow:hidden}.sales-plan-inner{height:100%;position:relative;z-index:1;border-radius:19px;background:#171120;padding:23px 18px;display:flex;flex-direction:column}.sales-featured{background:#9c73ed;box-shadow:0 12px 50px #8b5cf622}.sales-featured:before{content:"";position:absolute;inset:-80%;background:conic-gradient(transparent 10%,#e3c8ff 17%,#8b5cf6 25%,transparent 34%,transparent 100%);animation:sales-spin 7s linear infinite}.sales-featured .sales-plan-inner{background:linear-gradient(160deg,#291b40,#1a1229 65%)}.sales-plan-badge{align-self:flex-start;border-radius:99px;background:#a78bfa23;border:1px solid #a78bfa45;padding:4px 8px;display:inline-flex;align-items:center;gap:5px;color:#e2d2ff;font-size:10px;font-weight:650;margin-bottom:8px}.sales-plan h3{font-size:21px;letter-spacing:-.035em;font-weight:700;line-height:1.2;margin:0 0 5px}.sales-plan-audience{font-size:11px;color:#c6a9ff}.sales-plan-inner>p{font-size:13px;color:var(--sales-muted);margin:13px 0;min-height:42px}.sales-plan-price{display:flex;align-items:baseline;gap:5px;white-space:nowrap}.sales-plan-price strong{font-size:36px;line-height:1.2;font-weight:750;letter-spacing:-.065em}.sales-plan-price span{font-size:12px;color:var(--sales-muted)}.sales-promo{color:#dfc8ff;font-size:11px;min-height:38px;display:block;margin-top:4px}.sales-plan .sales-button{width:100%;padding-inline:7px;font-size:13px}.sales-plan-divider{height:1px;background:#ffffff17;margin:21px 0 15px}.sales-plan ul{list-style:none;padding:0;margin:0 0 15px;display:grid;gap:11px}.sales-plan li{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:#e3daeb}.sales-plan li svg{flex-shrink:0;color:#c4a7ff;margin-top:2px}.sales-plan .sales-example-link{margin-top:auto;padding-top:12px}.sales-terms{font-size:12px;line-height:1.6;color:#c4b6d3;max-width:880px;margin:23px auto 0;text-align:center}
+.sales-projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.sales-project{border:1px solid var(--sales-border);border-radius:19px;overflow:hidden;background:var(--sales-panel);transition:border .2s,transform .2s}.sales-project:hover{transform:translateY(-3px);border-color:#9a78db}.sales-project>a{display:block;height:100%}.sales-project-visual{height:clamp(170px,24vw,280px);overflow:hidden;position:relative;background:#271c36}.sales-project-visual .project-visual{height:100%!important;min-height:0!important;width:100%;aspect-ratio:auto!important;border-radius:0!important;position:relative;transition:transform .45s}.sales-project:hover .project-visual{transform:scale(1.025)}.sales-project-copy{padding:20px}.sales-project-copy>span{font-size:11px;color:#cbb0ff}.sales-project-copy h3{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:23px;font-weight:700;letter-spacing:-.035em;margin:6px 0}.sales-project-copy p,.sales-demo p{color:var(--sales-muted);font-size:14px}.sales-demo{border:1px solid var(--sales-border);border-radius:18px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:17px;background:linear-gradient(120deg,#231632,#15101d)}.sales-demo h3{font-size:23px;font-weight:700;margin:4px 0}
+.sales-process{background:#100c18;border-block:1px solid #ffffff0e}.sales-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.sales-step>span{font-size:28px;letter-spacing:-.05em;font-weight:750;color:#b794ff}.sales-about{display:grid;grid-template-columns:160px 1fr;gap:35px;align-items:center;max-width:850px;margin:auto;border:1px solid var(--sales-border);padding:30px;border-radius:24px;background:linear-gradient(125deg,#251735,#16111f)}.sales-about-monogram{height:150px;display:grid;place-content:center;display:flex;align-items:center;justify-content:center;letter-spacing:-.09em;border-radius:20px;font-size:68px;font-weight:850;background:#a78bfa15;border:1px solid #a78bfa40}.sales-about-monogram span{color:#b794ff}.sales-about h2{font-size:34px}
+.sales-faq{padding-top:30px}.sales-questions{max-width:800px;margin:auto;border-top:1px solid var(--sales-border)}.sales-question{border-bottom:1px solid var(--sales-border)}.sales-question button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 0;background:transparent;border:0;text-align:left;color:white;font-weight:650;font-size:16px;min-height:55px}.sales-question svg{color:#c7a9ff;flex-shrink:0;transition:transform .25s}.sales-chevron-open{transform:rotate(180deg)}.sales-answer{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .25s,visibility .25s}.sales-answer.is-open{grid-template-rows:1fr;visibility:visible}.sales-answer>div{overflow:hidden}.sales-answer p{padding:0 0 20px;color:var(--sales-muted);font-size:15px;line-height:1.6}
+.sales-final{position:relative;isolation:isolate;text-align:center;padding:60px 25px;border-radius:25px;overflow:hidden;border:1px solid #9674d2;background:#221333}.sales-final-glow{position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 50% 0%,#8b5cf655,transparent 65%);animation:sales-aurora 7s ease-in-out infinite alternate}.sales-final h2{max-width:750px;margin:20px auto 12px}.sales-final p{max-width:620px;margin:0 auto 23px}.sales-email{display:flex;align-items:center;justify-content:center;gap:7px;color:#d4c2eb!important;font-size:13px;margin-top:16px}.sales-footer{border-top:1px solid var(--sales-border);padding-block:27px 45px;display:flex;justify-content:space-between;align-items:center;gap:20px}.sales-footer strong{font-size:20px;letter-spacing:-.04em}.sales-footer p{font-size:12px;color:var(--sales-muted)}.sales-footer>div:last-child{display:flex;gap:16px;flex-wrap:wrap}.sales-footer a{display:flex;align-items:center;gap:5px;color:#d7c8e7;font-size:13px}.sales-reveal-ready{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .5s ease}.sales-revealed{opacity:1;transform:none}
+@keyframes sales-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}@keyframes sales-gradient{to{background-position:220% center}}@keyframes sales-aurora{to{opacity:.45;transform:scale(1.07)}}@keyframes sales-float{0%,100%{transform:translateY(0) rotate(6deg)}50%{transform:translateY(-7px) rotate(6deg)}}@keyframes sales-spin{to{transform:rotate(360deg)}}@keyframes sales-shine{0%,70%{transform:translateX(-130%)}92%,100%{transform:translateX(130%)}}
+@media(max-width:1050px){.sales-plans{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-niches{grid-template-columns:repeat(2,1fr)}.sales-hero-grid{gap:35px}.sales-hero{padding-block:65px 80px}.sales-desktop-nav{gap:15px}.sales-hero-price{gap:5px 8px}}
+@media(max-width:767px){.sales-wrap{width:calc(100% - 32px)}.sales-nav{height:62px;gap:8px}.sales-brand{gap:6px;font-size:23px}.sales-brand-name{font-size:12px}.sales-brand-name small{display:none}.sales-desktop-nav{display:none}.sales-menu{display:grid;place-items:center}.sales-mobile-nav{display:grid;gap:0;padding:7px 16px 13px;background:#16101f;border-top:1px solid var(--sales-border)}.sales-mobile-nav a{padding:12px;border-bottom:1px solid #ffffff0e}.sales-nav-contact{padding:9px 11px;font-size:12px}.sales-hero{padding:35px 0 45px}.sales-hero-grid{grid-template-columns:1fr;gap:22px}.sales-hero h1{font-size:clamp(39px,10vw,60px);margin:16px 0;line-height:1.06}.sales-hero-copy>p{font-size:15px}.sales-hero-price{margin:17px 0}.sales-hero-price strong{font-size:32px}.sales-hero-note{font-size:11px}.sales-actions{display:grid;grid-template-columns:1fr;gap:8px}.sales-actions .sales-button{width:100%}.sales-trust{gap:6px 12px;margin-top:13px;font-size:11px}.sales-hero-art{max-width:520px;width:100%;margin:auto;padding-top:5px;padding-bottom:36px}.sales-browser-img{height:200px}.sales-browser-bottom{height:39px}.sales-phone{bottom:17px}.sales-phone-photo{height:82px}.sales-float{bottom:8px;left:0}.sales-art-caption{bottom:-10px}.sales-proof-grid{grid-template-columns:1fr;padding-block:18px;gap:13px}.sales-proof-grid>div{justify-content:flex-start}.sales-section{padding-block:46px}.sales-section-title{margin-bottom:23px}.sales-section-title h2{font-size:34px}.sales-section-title p{font-size:14px}.sales-niche{padding:17px}.sales-niche h3{font-size:17px}.sales-niche p{font-size:13px}.sales-plan-inner{padding:20px}.sales-plan-inner>p,.sales-promo{min-height:0;margin-bottom:12px}.sales-plan-price strong{font-size:39px}.sales-plan-badge{margin-bottom:10px}.sales-plans{grid-template-columns:1fr}.sales-projects{grid-template-columns:1fr}.sales-project-visual{height:205px}.sales-project-copy{padding:16px}.sales-demo{flex-direction:column;align-items:stretch}.sales-steps{grid-template-columns:1fr}.sales-step{padding:20px}.sales-about{grid-template-columns:1fr;gap:15px;padding:22px}.sales-about-monogram{width:78px;height:78px;font-size:35px}.sales-about h2{font-size:30px}.sales-question button{font-size:15px}.sales-final{padding:36px 16px}.sales-final h2{font-size:34px}.sales-final .sales-button{width:100%}.sales-footer{flex-direction:column;align-items:flex-start}.sales-faq{padding-top:10px}.sales-root section[id]{scroll-margin-top:78px}}
+@media(max-width:370px){.sales-niches{grid-template-columns:1fr}.sales-hero h1{font-size:37px}.sales-nav-contact span{display:none}.sales-phone{width:30%}.sales-float small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.sales-root *, .sales-root *:before,.sales-root *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.sales-reveal-ready{opacity:1;transform:none}.sales-primary:after{display:none}}
+`;
