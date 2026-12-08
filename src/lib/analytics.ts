@@ -6,8 +6,9 @@ type PortfolioEvent = {
   location: string;
 };
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, "");
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+// Public browser credentials for the dedicated analytics project. RLS permits inserts only.
+const supabaseUrl = "https://gfzmtomguojwfdbflolx.supabase.co";
+const supabasePublishableKey = "sb_publishable_9JTLWlok2XIH-TL-fcg-Eg_lMeSpcx-";
 const recentEvents = new Map<string, number>();
 const DEDUPE_WINDOW_MS = 500;
 
@@ -130,7 +131,6 @@ export function trackPortfolioEvent({ eventType, target, location }: PortfolioEv
   recentEvents.set(eventKey, now);
 
   trackMetaPortfolioEvent({ eventType, target, location });
-  if (!supabaseUrl || !supabasePublishableKey) return;
 
   const payload = {
     event_type: eventType,
@@ -149,5 +149,9 @@ export function trackPortfolioEvent({ eventType, target, location }: PortfolioEv
       Prefer: "return=minimal",
     },
     body: JSON.stringify(payload),
-  }).catch(() => undefined);
+  }).then((response) => {
+    if (!response.ok) console.warn("[portfolio analytics] Event rejected:", response.status);
+  }).catch((error: unknown) => {
+    console.warn("[portfolio analytics] Event request failed:", error);
+  });
 }
