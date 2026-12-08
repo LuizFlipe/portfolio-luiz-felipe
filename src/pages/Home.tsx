@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, Globe, Heart, Menu, MessageCircle, Scissors, ShieldCheck, ShoppingBag, Smartphone, Sparkles, X, CalendarCheck, Gem, Instagram, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import Seo from "../components/Seo";
@@ -41,17 +42,8 @@ function Contact({ children, location, message = generalMessage, secondary = fal
   return <a className={secondary ? "sales-button sales-secondary" : "sales-button sales-primary"} href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer" onClick={() => trackPortfolioEvent({eventType:"contact_click",target:"whatsapp",location})}>{children}<MessageCircle size={18} aria-hidden="true"/></a>;
 }
 function Reveal({ children, className="" }: { children:ReactNode; className?:string }) {
-  const ref=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
-    const el=ref.current;
-    if(!el || typeof IntersectionObserver==="undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const observer=new IntersectionObserver(entries=>{
-      if(entries.some(entry=>entry.isIntersecting)){el.classList.add("sales-revealed");observer.disconnect();}
-    },{threshold:0.1});
-    el.classList.add("sales-reveal-ready");observer.observe(el);
-    return ()=>observer.disconnect();
-  },[]);
-  return <div ref={ref} className={"sales-reveal "+className}>{children}</div>;
+  const reducedMotion=useReducedMotion();
+  return <motion.div className={"sales-reveal "+className} initial={reducedMotion?false:{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:0.08}} transition={{duration:reducedMotion?0:0.48,ease:[0.22,1,0.36,1]}}>{children}</motion.div>;
 }
 function SectionTitle({ eyebrow, title, text }: {eyebrow:string;title:string;text:string}) {
   return <div className="sales-section-title"><span className="sales-kicker">{eyebrow}</span><h2>{title}</h2><p>{text}</p></div>;
