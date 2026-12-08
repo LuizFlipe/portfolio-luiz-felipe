@@ -29,7 +29,7 @@ function readClarityConsent(): ClarityChoice {
 function applyClarityConsent(value: ClarityChoice) {
   const w = window as ClarityWindow;
   if (value !== "accepted") {
-    w.clarity?.("consentv2", { analytics_storage: "denied", ad_storage: "denied" });
+    w.clarity?.("consentv2", { analytics_Storage: "denied", ad_Storage: "denied" });
     return;
   }
   if (!w.clarity) {
@@ -41,10 +41,10 @@ function applyClarityConsent(value: ClarityChoice) {
     script.async = true;
     script.id = "portfolio-clarity";
     script.src = "https://www.clarity.ms/tag/" + CLARITY_PROJECT_ID;
-    w.clarity("consentv2", { analytics_storage: "granted", ad_storage: "denied" });
+    w.clarity("consentv2", { analytics_Storage: "granted", ad_Storage: "denied" });
     document.head.appendChild(script);
   } else {
-    w.clarity("consentv2", { analytics_storage: "granted", ad_storage: "denied" });
+    w.clarity("consentv2", { analytics_Storage: "granted", ad_Storage: "denied" });
   }
 }
 
