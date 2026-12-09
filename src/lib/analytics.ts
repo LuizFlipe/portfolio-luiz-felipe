@@ -1,4 +1,4 @@
-export type PortfolioEventType = "contact_click" | "cta_click" | "project_open";
+export type PortfolioEventType = "contact_click" | "cta_click" | "project_open" | "lead_submit";
 
 type PortfolioEvent = {
   eventType: PortfolioEventType;
@@ -96,7 +96,9 @@ export function trackMetaPage(path: string) {
 }
 
 function trackMetaPortfolioEvent({ eventType, target, location }: PortfolioEvent) {
-  if (eventType === "contact_click") {
+  if (eventType === "lead_submit") {
+    trackMetaEvent("Lead", { content_name: "Pedido de orçamento", placement: location });
+  } else if (eventType === "contact_click") {
     if (["whatsapp", "booking", "email"].includes(target)) {
       trackMetaEvent("Contact", { contact_method: target, placement: location });
     } else {
@@ -119,11 +121,50 @@ function getReferrerHost() {
   }
 }
 
+const utmKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+type Attribution = Partial<Record<(typeof utmKeys)[number], string>> & {referrer_host?: string | null};
+let attribution: Attribution = {};
+let attributionLoaded = false;
+
+function getAttribution(): Attribution {
+  if (attributionLoaded) return attribution;
+  attributionLoaded = true;
+  // Only use allowlisted campaign parameters, never the full URL or personal form fields.
+  const params = new URLSearchParams(window.location.search);
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("portfolio_attribution_v1") || "{}");
+    for (const key of utmKeys) if (typeof saved[key] === "string") attribution[key] = saved[key].slice(0,200);
+    if (typeof saved.referrer_host === "string") attribution.referrer_host = saved.referrer_host.slice(0,253);
+  } catch { /* Attribution can work without storage. */ }
+  if (utmKeys.some(key => params.has(key))) {
+    attribution = {};
+    for (const key of utmKeys) {
+      const value = params.get(key)?.trim();
+      if (value && /^[\p{L}\p{N} ._+:/-]{1,200}$/u.test(value)) attribution[key] = value;
+    }
+  }
+  const referrer = getReferrerHost();
+  if (referrer && referrer !== window.location.hostname) attribution.referrer_host = referrer.slice(0,253);
+  try { sessionStorage.setItem("portfolio_attribution_v1", JSON.stringify(attribution)); } catch { /* No storage. */ }
+  return attribution;
+}
+
+export function capturePortfolioAttribution() { getAttribution(); }
+
+export async function submitPortfolioLead(input: {name: string; whatsapp: string; segment: string; plan: string | null}) {
+  const response = await fetch(supabaseUrl + "/rest/v1/portfolio_leads", {
+    method: "POST",
+    headers: {apikey: supabasePublishableKey, "Content-Type": "application/json", Prefer: "return=minimal"},
+    body: JSON.stringify({...input, ...getAttribution(), contact_consent: true, consent_version: "v1"}),
+  });
+  if (!response.ok) throw new Error("Lead submission failed: " + response.status);
+}
+
 export function trackPortfolioEvent({ eventType, target, location }: PortfolioEvent) {
   if (typeof window === "undefined") return;
 
   const path = `${window.location.pathname}${window.location.hash}`;
-  const eventKey = `${eventType}:${target}:${path}`;
+  const eventKey = `${eventType}:${target}:${location}:${path}`;
   const now = Date.now();
   const lastTrackedAt = recentEvents.get(eventKey) ?? 0;
 
@@ -138,6 +179,7 @@ export function trackPortfolioEvent({ eventType, target, location }: PortfolioEv
     location,
     path,
     referrer_host: getReferrerHost(),
+    ...getAttribution(),
   };
 
   void fetch(`${supabaseUrl}/rest/v1/portfolio_events`, {
