@@ -122,7 +122,7 @@ function WhatsAppRecovery() {
     const handle = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const anchor = event.target instanceof Element ? event.target.closest("a") : null;
-      if (!anchor) return;
+      if (!anchor || anchor.hasAttribute("data-wa-official-fallback")) return;
       const url = new URL(anchor.href, window.location.href);
       if (url.hostname !== "wa.me" || !/^\/[0-9]+\/?$/.test(url.pathname)) return;
       event.preventDefault();
@@ -156,7 +156,7 @@ function WhatsAppRecovery() {
         </div>
         <p className="mt-2 text-sm text-zinc-300">Abra a conversa no WhatsApp ou escolha outra forma de contato.</p>
         <a href={deepLink} onClick={() => setAttempted(true)} className="mt-4 block rounded-xl bg-violet-300 px-4 py-3 text-center font-semibold text-zinc-950">Abrir aplicativo WhatsApp</a>
-        <a href={link} className="mt-2 block rounded-xl border border-zinc-600 px-4 py-3 text-center text-sm">Usar link oficial do WhatsApp</a>
+        <a href={link} data-wa-official-fallback="true" className="mt-2 block rounded-xl border border-zinc-600 px-4 py-3 text-center text-sm">Usar link oficial do WhatsApp</a>
         <p className="mt-3 text-sm text-zinc-300">{attempted ? "Não abriu? " : ""}Na página oficial, toque nos três pontinhos do Instagram e escolha “Abrir no WhatsApp”, se disponível.</p>
         <button type="button" className="mt-3 w-full rounded-xl border border-zinc-600 px-4 py-3 text-sm" onClick={async () => { try { await navigator.clipboard.writeText("+" + phone); setCopied(true); } catch { setCopied(false); } }}>{copied ? "Número copiado!" : "Copiar número"}</button>
         <p className="mt-1 select-all text-center text-xs text-zinc-400">+{phone}</p>
