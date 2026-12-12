@@ -134,8 +134,7 @@ export default function Layout({ children }: PropsWithChildren) {
 
           <a
             href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
-            target="_blank"
-            rel="noreferrer"
+            target="_self"
             className="hud-contact hidden items-center gap-2 px-4 py-2 text-sm font-semibold md:flex"
           >
             <span>Falar no WhatsApp</span>
@@ -171,8 +170,7 @@ export default function Layout({ children }: PropsWithChildren) {
               <div className="mt-3 flex flex-col gap-3 border-t border-white/10 pt-5">
                 <a
                   href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
-                  target="_blank"
-                  rel="noreferrer"
+            target="_self"
                   className="inline-flex items-center gap-2 text-violet-300"
                 >
                   Falar no WhatsApp
@@ -198,8 +196,7 @@ export default function Layout({ children }: PropsWithChildren) {
       {!open && (
         <a
           href={whatsappUrl("Olá, Luiz! Vi seu portfólio e gostaria de conversar sobre um projeto.")}
-          target="_blank"
-          rel="noreferrer"
+            target="_self"
           data-contact-location="floating_whatsapp"
           aria-label="Falar com Luiz pelo WhatsApp"
           className="fixed right-4 z-40 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-violet-400 px-4 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-black/40 transition-colors hover:bg-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-300 sm:right-6 sm:px-5"
