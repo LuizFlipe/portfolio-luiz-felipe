@@ -13,7 +13,7 @@ import Layout from "../components/Layout";
 import ProjectVisual from "../components/ProjectVisual";
 import CaseExplorer from "../components/CaseExplorer";
 import Seo from "../components/Seo";
-import { emailUrl, siteConfig } from "../config/site";
+import { emailUrl, siteConfig, whatsappUrl } from "../config/site";
 import { cases } from "../data/portfolio";
 
 export default function CaseStudy() {
@@ -401,10 +401,13 @@ export default function CaseStudy() {
               <p className="text-sm uppercase tracking-[0.18em] text-white/35">CONTATO / VAMOS CONVERSAR</p>
               <h2 className="mt-3 text-4xl font-bold tracking-tight sm:text-6xl">Tem um problema interessante?</h2>
             </div>
-            <a href={emailUrl(`Contato sobre o case ${project.title}`)} className="contact-button primary">
-              Falar comigo
-              <ArrowUpRight size={18} />
-            </a>
+            <div className="flex flex-col gap-3">
+              <a href={whatsappUrl(`Olá, Luiz! Vi o projeto ${project.title} e gostaria de conversar sobre um site.`)} data-contact-location="case_contact" className="contact-button primary">
+                Falar no WhatsApp <ArrowUpRight size={18} />
+              </a>
+              <Link to="/#orcamento" className="text-sm underline underline-offset-4">Prefiro deixar meu contato</Link>
+              <a href={emailUrl(`Contato sobre o case ${project.title}`)} className="text-sm underline underline-offset-4">Conversar por e-mail</a>
+            </div>
           </div>
         </section>
       </article>
