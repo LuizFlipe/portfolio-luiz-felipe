@@ -124,7 +124,7 @@ function WhatsAppRecovery() {
       const anchor = event.target instanceof Element ? event.target.closest("a") : null;
       if (!anchor) return;
       const url = new URL(anchor.href, window.location.href);
-      if (url.hostname !== "wa.me" || !/^\\/\\d+\/?$/.test(url.pathname)) return;
+      if (url.hostname !== "wa.me" || !/^\/[0-9]+\/?$/.test(url.pathname)) return;
       event.preventDefault();
       setCopied(false);
       setAttempted(false);
@@ -142,7 +142,7 @@ function WhatsAppRecovery() {
   }, [link]);
   if (!link) return null;
   const url = new URL(link);
-  const phone = url.pathname.replace(/\\D/g, "");
+  const phone = url.pathname.replace(/[^0-9]/g, "");
   const query = new URLSearchParams({ phone, text: url.searchParams.get("text") || "" }).toString();
   const deepLink = /Android/i.test(navigator.userAgent)
     ? "intent://send?" + query + "#Intent;scheme=whatsapp;S.browser_fallback_url=" + encodeURIComponent(link) + ";end"
