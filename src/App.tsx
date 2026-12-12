@@ -109,6 +109,63 @@ function MarketingPreferences() {
   );
 }
 
+
+function WhatsAppRecovery() {
+  const [link, setLink] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const route = useLocation();
+  useEffect(() => { setLink(null); }, [route.pathname, route.hash]);
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    if (!/Instagram|FBAN|FBAV|FB_IAB/i.test(ua) || !/Android|iPhone|iPad/i.test(ua)) return;
+    const handle = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!anchor) return;
+      const url = new URL(anchor.href, window.location.href);
+      if (url.hostname !== "wa.me" || !/^\\/\\d+\/?$/.test(url.pathname)) return;
+      event.preventDefault();
+      setCopied(false);
+      setAttempted(false);
+      setLink(url.href);
+      // Keep the original click handlers and analytics; only replace default navigation.
+    };
+    document.addEventListener("click", handle, true);
+    return () => document.removeEventListener("click", handle, true);
+  }, []);
+  useEffect(() => {
+    if (!link) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setLink(null); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [link]);
+  if (!link) return null;
+  const url = new URL(link);
+  const phone = url.pathname.replace(/\\D/g, "");
+  const query = new URLSearchParams({ phone, text: url.searchParams.get("text") || "" }).toString();
+  const deepLink = /Android/i.test(navigator.userAgent)
+    ? "intent://send?" + query + "#Intent;scheme=whatsapp;S.browser_fallback_url=" + encodeURIComponent(link) + ";end"
+    : "whatsapp://send?" + query;
+  return (
+    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={() => setLink(null)}>
+      <section role="dialog" aria-modal="true" aria-labelledby="wa-recovery-title" className="w-full max-w-md rounded-2xl border border-violet-400/40 bg-zinc-950 p-5 text-white shadow-2xl" onClick={event => event.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="wa-recovery-title" className="text-xl font-bold">Vamos conversar?</h2>
+          <button autoFocus type="button" aria-label="Fechar" className="rounded p-2" onClick={() => setLink(null)}>✕</button>
+        </div>
+        <p className="mt-2 text-sm text-zinc-300">Abra a conversa no WhatsApp ou escolha outra forma de contato.</p>
+        <a href={deepLink} onClick={() => setAttempted(true)} className="mt-4 block rounded-xl bg-violet-300 px-4 py-3 text-center font-semibold text-zinc-950">Abrir aplicativo WhatsApp</a>
+        <a href={link} className="mt-2 block rounded-xl border border-zinc-600 px-4 py-3 text-center text-sm">Usar link oficial do WhatsApp</a>
+        <p className="mt-3 text-sm text-zinc-300">{attempted ? "Não abriu? " : ""}Na página oficial, toque nos três pontinhos do Instagram e escolha “Abrir no WhatsApp”, se disponível.</p>
+        <button type="button" className="mt-3 w-full rounded-xl border border-zinc-600 px-4 py-3 text-sm" onClick={async () => { try { await navigator.clipboard.writeText("+" + phone); setCopied(true); } catch { setCopied(false); } }}>{copied ? "Número copiado!" : "Copiar número"}</button>
+        <p className="mt-1 select-all text-center text-xs text-zinc-400">+{phone}</p>
+        <a href="/#orcamento" onClick={() => setLink(null)} className="mt-3 block text-center text-sm text-violet-300 underline">Prefiro deixar meu contato</a>
+      </section>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <>
@@ -119,6 +176,7 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       <MarketingPreferences />
+      <WhatsAppRecovery />
       <Analytics />
     </>
   );
