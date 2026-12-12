@@ -171,7 +171,11 @@ export function trackPortfolioEvent({ eventType, target, location }: PortfolioEv
   if (now - lastTrackedAt < DEDUPE_WINDOW_MS) return;
   recentEvents.set(eventKey, now);
 
-  trackMetaPortfolioEvent({ eventType, target, location });
+  try {
+    trackMetaPortfolioEvent({ eventType, target, location });
+  } catch (error) {
+    console.warn("[portfolio analytics] Pixel event failed:", error);
+  }
 
   const payload = {
     event_type: eventType,
