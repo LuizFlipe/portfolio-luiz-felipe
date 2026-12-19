@@ -7,6 +7,7 @@ import NotFound from "./pages/NotFound";
 import About from "./pages/About";
 import {
   applyMarketingConsent,
+  observePortfolioVisits,
   readMarketingConsent,
   saveMarketingConsent,
   trackMetaPage,
@@ -54,6 +55,14 @@ function MarketingPreferences() {
   const [editing, setEditing] = useState(false);
   const [clarityConsent, setClarityConsent] = useState<ClarityChoice>(readClarityConsent);
 
+  useEffect(() => {
+    const syncAnalysis = (event: StorageEvent) => {
+      if (event.key === CLARITY_CONSENT_KEY || event.key === null) setClarityConsent(readClarityConsent());
+    };
+    window.addEventListener("storage", syncAnalysis);
+    return () => window.removeEventListener("storage", syncAnalysis);
+  }, []);
+  useEffect(() => observePortfolioVisits(clarityConsent === "accepted"), [clarityConsent]);
   useEffect(() => { applyClarityConsent(clarityConsent); }, [clarityConsent]);
 
   useEffect(() => {
@@ -66,6 +75,7 @@ function MarketingPreferences() {
     saveMarketingConsent(value);
     setConsent(value);
     try { localStorage.setItem(CLARITY_CONSENT_KEY, clarityValue); } catch { /* Session-only choice. */ }
+    if (clarityValue === "rejected") observePortfolioVisits(false);
     applyClarityConsent(clarityValue);
     setClarityConsent(clarityValue);
     setEditing(false);
@@ -82,10 +92,10 @@ function MarketingPreferences() {
       </div>
       {(consent === "unset" || clarityConsent === "unset" || editing) && (
         <section aria-label="Preferências de privacidade"
-          className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-xl rounded-xl border border-white/20 bg-zinc-950 p-5 text-white shadow-2xl">
+          className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-h-[85dvh] max-w-xl overflow-y-auto rounded-xl border border-white/20 bg-zinc-950 p-5 text-white shadow-2xl">
           <h2 className="text-base font-semibold">Sua privacidade</h2>
           <p className="mt-2 text-sm leading-relaxed text-zinc-300">
-            Com sua autorização, usamos o Microsoft Clarity para mapas de calor e gravações de navegação, e o Pixel da Meta para medir anúncios. Você pode aceitar apenas a análise de navegação, aceitar ambos ou recusar sem afetar o uso do site.
+            Com sua autorização, salvamos um código aleatório neste navegador para contar visitantes e usamos o Microsoft Clarity para mapas de calor e gravações de navegação. O Pixel da Meta mede anúncios. Você pode aceitar só a análise, aceitar ambos ou recusar.
           </p>
           <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noreferrer"
             className="mt-2 inline-block text-xs text-zinc-300 underline">

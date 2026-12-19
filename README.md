@@ -99,3 +99,23 @@ Você pode editar título, resumo, tags, conteúdo e ordem sem mexer na estrutur
 ## Observação
 
 Alguns cases estão sinalizados como NDA e foram escritos de forma intencionalmente genérica para evitar expor detalhes internos.
+
+## Visitantes únicos
+
+No Supabase, abra `portfolio_visitantes` para ver hoje, ontem, 7 e 30 dias. A consulta
+`portfolio_visitantes_por_dia` mostra cada dia com registros. O fuso é o de São Paulo.
+Cada período inclui o dia atual, exceto ontem. Um mesmo navegador conta uma vez no período,
+mesmo que volte em vários dias. Os dados começam com a publicação do contador.
+
+O contador usa a autorização de análise de navegação. A função `record_portfolio_visit`
+recebe apenas um UUID aleatório salvo no navegador. A tabela privada retém uma linha por
+navegador por dia. Recusar remove o identificador local. Limpar o armazenamento, trocar
+de aparelho ou usar outro navegador pode gerar uma nova contagem. A chave do site não
+permite ler o histórico. Os cliques e pedidos de orçamento continuam separados.
+
+Para excluir este navegador do contador de visitantes, abra a página com
+`?ignorar_visitas=1` uma vez. Para voltar a contar, use `?ignorar_visitas=0`.
+A preferência vale para o mesmo navegador e domínio. Não afeta a medição de cliques.
+
+Esquema do contador em `supabase/portfolio_visitantes.sql`. Execute uma vez em um banco
+novo. Teste o cliente com `node --test tests/visitors.test.mjs` em Node 24.

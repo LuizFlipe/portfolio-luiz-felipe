@@ -201,3 +201,54 @@ export function trackPortfolioEvent({ eventType, target, location }: PortfolioEv
     console.warn("[portfolio analytics] Event request failed:", error);
   });
 }
+
+const VISITOR_KEY = "portfolio_visitor_v1";
+const IGNORE_KEY = "portfolio_ignore_visits";
+const productionHost = "portfolio-luiz-felipe-rust.vercel.app";
+const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+// The database deduplicates visits across tabs, reloads and route changes.
+export function observePortfolioVisits(allowed: boolean) {
+  try {
+    const choice = new URLSearchParams(window.location.search).get("ignorar_visitas");
+    if (choice === "1") localStorage.setItem(IGNORE_KEY, "1");
+    if (choice === "0") localStorage.removeItem(IGNORE_KEY);
+    if (!allowed) localStorage.removeItem(VISITOR_KEY);
+    if (!allowed || localStorage.getItem(IGNORE_KEY)) return;
+  } catch { return; } // Without storage a reload would look like another visitor.
+
+  const host = window.location.hostname;
+  if (!window.isSecureContext || host === "localhost" || host === "127.0.0.1" ||
+      (host.endsWith(".vercel.app") && host !== productionHost)) return;
+
+  let lastSent = "";
+  function record() {
+    if (document.visibilityState !== "visible") return;
+    try {
+      if (localStorage.getItem(IGNORE_KEY)) return;
+      let id = localStorage.getItem(VISITOR_KEY);
+      if (!id || !uuidV4.test(id)) {
+        id = crypto.randomUUID();
+        localStorage.setItem(VISITOR_KEY, id);
+      }
+      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format();
+      if (lastSent === day) return;
+      lastSent = day;
+      void fetch(supabaseUrl + "/rest/v1/rpc/record_portfolio_visit", {
+        method: "POST",
+        keepalive: true,
+        referrerPolicy: "no-referrer",
+        headers: { apikey: supabasePublishableKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ browser_id: id }),
+      }).then(response => { if (!response.ok) lastSent = ""; })
+        .catch(() => { lastSent = ""; });
+    } catch { /* Analytics must never interrupt navigation. */ }
+  }
+  record();
+  document.addEventListener("visibilitychange", record);
+  window.addEventListener("online", record);
+  return () => {
+    document.removeEventListener("visibilitychange", record);
+    window.removeEventListener("online", record);
+  };
+}
